@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost`. All figures are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark`; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics; the last two are pilots on other problems: the job shop, then minimum dominating set and set cover.
+Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost`. All figures are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark`; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set.
 
 ## Erdős–Rényi G(125, 0.1)
 
@@ -708,3 +708,22 @@ After the job shop, two covering problems, with the same test: does imitating fu
 **Set cover.** `relpscost` solves all 20 instances, 3,095 nodes and 71 s on average; full strong branching makes about one node per second and solves 11, its choices alone 8. The ratios are on these 8 instances (9 with the optimum), the easiest ones: `relpscost` needs 536 nodes on them. The optimum given first hardly changes the trees (0.95 of the nodes of `relpscost`): the search is all in the proof. The margin on the hardest instances is unknown.
 
 **Verdict.** Both problems keep the margin that the job shop lost with the primal oracle: a perfect imitation of the expert's choices would explore about a third of the nodes of `relpscost` on the dominating set and a quarter on set cover. The dominating set is the next problem for the chain: it is posed on the same graphs as maximum independent set, with one variable per vertex. On set cover, each node costs about 20 ms of LP with up to 1,000 candidates, so the features will have to stay cheap.
+
+## Dominating set
+
+The chain of maximum independent set, run on the minimum dominating set of the same kind of graphs (`--problem dominating`, `experiments/dom_er150/`). Erdős–Rényi graphs G(150, 0.067), the size of the pilot: training seeds 1 to 60, validation 61 to 80, test 81 to 100. Collecting the expert's samples on the training and validation graphs took about half an hour with 4 jobs. The model is the one of maximum independent set, retrained: the 44 features, a perceptron with two hidden layers of 32, 20 epochs (`mlp32`). It picks the expert's candidate at 19% of the validation nodes, and that candidate is ranked 5.4th on average. One on-policy round, driven by `mlp32`, adds the samples of the nodes it visits (31,500 decisions, 18% of them the expert's choice), and `mlp32_dagger1` is trained on both sets.
+
+Test set, 20 instances, 3 SCIP seeds, all solved; the experts on seed 0 only. The ratios are the geometric means of the per-instance ratios to `relpscost`:
+
+| Rule | Nodes | Seconds | Node ratio | Time ratio |
+|---|---|---|---|---|
+| `relpscost` | 2,033 | 5.9 | 1 | 1 |
+| `mlp32` | 1,377 | 3.0 | 0.68 | 0.48 |
+| `mlp32_dagger1` | 1,315 | 3.0 | 0.65 | 0.47 |
+| `misfullstrong_nocutoff` (seed 0) | 1,086 | 66.3 | | |
+| `misfullstrong` (seed 0) | 741 | 68.4 | | |
+
+The learned rule is faster than `relpscost` on all 60 runs and explores fewer nodes on 52 of them (55 after the on-policy round). Features and inference take 2.7% of its time. Both gains are larger than on maximum independent set with the same settings: on G(125, 0.1), the perceptron explored 0.69 to 0.74 of the nodes of `relpscost` (ratio of the means) and took 0.68 of its time. The on-policy round removes 4% of the nodes and 1% of the time, within the noise (the standard error of the ratio is about 3%). On maximum independent set, the first round removed 12% of the nodes of the model trained on the expert's samples alone; here that model is already close. On seed 0, the tree a perfect imitation of the expert's choices would explore (`misfullstrong_nocutoff`) has 1.27 times fewer nodes than that of `mlp32` and 1.17 times fewer than that of `mlp32_dagger1` (ratio of the means), against 1.42 on G(125, 0.1).
+
+The rules ran in two sessions (`mlp32`, then `mlp32_dagger1` with `relpscost` again and `mlp32` again): node counts are identical between them, and the times of `relpscost` differ by 1%.
+

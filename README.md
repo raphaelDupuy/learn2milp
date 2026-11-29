@@ -11,7 +11,7 @@ The project initially focuses on two components of Branch-and-Cut:
 - branching decisions;
 - cutting-plane selection.
 
-The first problem considered is the Maximum Independent Set (MIS). The second, the Job-Shop Scheduling Problem (JSSP), stopped at a pilot: there was nothing for learned branching to gain.
+The first problem considered is the Maximum Independent Set (MIS). The second, the Job-Shop Scheduling Problem (JSSP), stopped at a pilot: there was nothing for learned branching to gain. The third, the minimum dominating set, is posed on the same graphs and goes through the same chain.
 
 ## Research questions
 
@@ -33,8 +33,8 @@ A later direction is to compare policies trained to imitate local solver decisio
 | [Interactive menu](docs/interactive-menu.md) | `learn2milp`: generate, solve, compare rules, inspect datasets, file browser |
 | [Command line tools](docs/command-line-tools.md) | `mis-generator`, `mis-collector`, `mis-featurizer`, `mis-benchmark`, `jssp-generator`, dataset scripts |
 | [Data formats](docs/data-format.md) | instances, strong branching samples, training tables, benchmark results |
-| [Learning a branching rule](docs/learning-to-branch.md) | features, training, the `mislearned` rule, on-policy samples |
-| [Results](docs/results.md) | MIS: learned branching, cutting planes, solver settings, time profiles, final run; job-shop pilot |
+| [Learning a branching rule](docs/learning-to-branch.md) | how SCIP branches (`relpscost`, strong branching), features, training, the `mislearned` rule, on-policy samples |
+| [Results](docs/results.md) | MIS: learned branching, cutting planes, solver settings, time profiles, final run; job-shop and covering pilots; dominating set |
 | [Project notes](docs/project-notes.md) | research questions and their status |
 
 ## Quick start
@@ -59,7 +59,7 @@ After [installing SCIP and building the project](docs/installation.md):
 
 ## Current status
 
-The experiments on MIS and the JSSP pilot are done.
+The experiments on MIS and the JSSP pilot are done. The minimum dominating set has a learned rule.
 
 ### Implemented
 
@@ -72,7 +72,8 @@ The experiments on MIS and the JSSP pilot are done.
 - cutting-plane experiments: separator settings, a lookahead cut selector (Paulus et al. 2022), a separation gate and node logs (SCIP plugins);
 - benchmark of rules and settings on a set of instances, with SCIP's statistics and an optimal-solution oracle for the primal heuristics (`mis-benchmark`);
 - an interactive menu to try rules and models and to inspect datasets (`learn2milp`);
-- the job shop: Taillard's generator (`jssp-generator`), the `.jsp` format, the disjunctive model, and the pilot scripts (`experiments/jssp/pilot/`).
+- the job shop: Taillard's generator (`jssp-generator`), the `.jsp` format, the disjunctive model, and the pilot scripts (`experiments/jssp/pilot/`);
+- the minimum dominating set on the same graphs (`--problem dominating` in the collector and the benchmark), after a pilot on dominating set and set cover (`experiments/covering/`).
 
 ### Results on MIS
 
@@ -83,6 +84,10 @@ The experiments on MIS and the JSSP pilot are done.
 ### Results on the job shop
 
 The pilot (`experiments/jssp/pilot/`) first showed a large margin for imitating full strong branching, then lost it. Given the optimum as first solution, the expert's choices do no better than `relpscost`, and a tabu search gives almost the same start. With integer start times and one `cumulative` constraint per machine, SCIP solves 10×10 instances in about ten nodes. On 15×15 instances, the bound limits the search, and no branching rule raises it. What the MILP lacks on the job shop is propagation and a primal heuristic, not branching choices.
+
+### Results on the dominating set
+
+On G(150, 0.067), the perceptron of MIS, retrained on the dominating set, takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes, and it is faster on all 60 test runs. One on-policy round changes almost nothing (0.47 and 0.65).
 
 Details are in [Results](docs/results.md) and the status of each research question in [Project notes](docs/project-notes.md).
 

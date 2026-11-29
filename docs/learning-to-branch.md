@@ -2,6 +2,18 @@
 
 The first learned rule ranks the branching candidates of a node with a small neural network and branches on the best one. It imitates the full strong branching expert recorded by the data collection (see [command-line-tools.md](command-line-tools.md#mis-collector-strong-branching-samples)). Results are in [results.md](results.md).
 
+## Branching in SCIP
+
+At each node, the LP solution has fractional variables, say $`x_j = 0.4`$. Branching picks one of them and creates two children, $`x_j = 0`$ and $`x_j = 1`$. A good choice raises the LP bound in both children, so that they are pruned sooner and the tree stays small. Three rules matter here.
+
+- **Full strong branching** solves, for every candidate, the LPs of its two children (with a limit on simplex iterations) and measures the gain of the bound on each side. The score of a candidate is the product of its two gains, which favours variables that move both children. It gives the smallest trees and costs two LPs per candidate at every node: on set cover with 1,000 columns, about one node per second. It is the expert that the data collection records and that the learned rule imitates (`misfullstrong`).
+- **Pseudo-cost branching** (`pscost`) keeps, for every variable, the mean gain of the bound per unit of change observed each time the search branched on it, downwards and upwards, and predicts the gain of a candidate from it without solving any LP. It is cheap, but knows nothing at the start of the search.
+- **Reliability pseudo-cost branching** (`relpscost`, SCIP's default, Achterberg, Koch and Martin 2005) combines the two. The pseudo-costs of a variable are reliable once it has been observed a few times (between `branching/relpscost/minreliable` and `maxreliable`, 1 and 5 by default, depending on what strong branching has cost so far). A candidate with reliable pseudo-costs is scored with them; the others are scored by strong branching, whose results feed their pseudo-costs. Strong branching stops after a few candidates in a row without a better score (`maxlookahead`) and its simplex iterations are bounded. The score also takes, with small weights, the conflicts, inferences and cutoffs the variable has caused.
+
+Strong branching has side effects: when it finds a child infeasible, or with a bound beyond the incumbent, SCIP fixes the variable or prunes the node at once. These come from the LPs solved, not from the choice of the variable. `misfullstrong_nocutoff` is the expert without them: the tree that a perfect imitation of its choices alone would explore.
+
+`relpscost` therefore spends its strong branching at the top of the tree, until the pseudo-costs become reliable, and then branches almost for free. When the trees are small, most nodes are near the top, and strong branching is most of its time; when they are large, it is spread over many nodes. The learned rule solves no LP to choose: it costs the features and the model at every node, and wins when that is cheaper than the strong branching it replaces, or when its trees are smaller.
+
 ## 1. Features
 
 `mis-featurizer` turns the samples collected on one instance into a training table, `NAME.sb.features.csv`, with one row per candidate: the features and the expert's answer (`score`, `expert_rank`, `expert_selected`).
