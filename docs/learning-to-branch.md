@@ -22,15 +22,17 @@ Strong branching has side effects, which come from the LPs it solves and not fro
 scripts/featurize_strong_branching.sh build/mis-featurizer INSTANCE_DIR SAMPLES_DIR OUTPUT_DIR 4
 ```
 
-Each candidate is described by 44 features computed from the graph, the state of every vertex, the LP values of the candidates and the history of the search:
+Each candidate is described by 44 features computed from the graph, the state of every vertex, the LP values of the candidates and the history of the search, and by 23 more on the covering problems:
 
 - **version 1**: LP value and fractionality, degree in the graph and among the free or fractional vertices, sum and maximum of the LP values of its neighbours, tight edges, triangles of fractional neighbours, values relative to the other candidates, and the depth and size of the node;
 - **version 2**: the LP values two steps away, the room left for the neighbours to grow if the candidate is set to 0, the LP weight of cliques through the candidate (a clique of weight 1 is a tight clique inequality) and the rank of the candidate among those of the node;
-- **version 3**: what the search has learned about the candidate (pseudo-costs and their number of observations, inferences, cutoffs, conflict score) and the distance of the node to the incumbent.
+- **version 3**: what the search has learned about the candidate (pseudo-costs and their number of observations, inferences, cutoffs, conflict score) and the distance of the node to the incumbent;
+- **version 4**, 14 covering features, for the problems whose constraints are covering rows (at least one variable of the row at 1): the closed neighbourhoods of the dominating set, the rows of set cover. They describe the objective coefficient of the candidate, the rows it covers that no variable fixed to 1 covers yet, how many of them are tight in the LP, how many free and fractional variables they have, the candidate's share of their LP activity, the coverage lost at first order if the candidate is set to 0, and the ratio of the greedy set cover heuristic (cost over open rows). They are 0 without covering rows and are not written in the tables of the maximum independent set, which keep 44 columns;
+- **version 5**, 9 first-order estimates of the two children, also from the covering rows: when the candidate goes to 0, the coverage its open rows lose, bought back from the cheapest other column that can grow, and the resulting change of the objective; when it goes to 1, the cost of the columns it makes useless (every open row of theirs is one of its rows) and the resulting change; their product, in the form of the strong branching score, and its rank; the candidate's share of the LP objective; and whether a cheaper free column covers all its open rows. On set cover they follow the gains strong branching measures closely (per-node rank correlation 0.9).
 
-They are listed in `include/learning/MISBranchingFeatures.h`.
+On set cover, the graph has no edges, so the features of the graph are constant. They are listed in `include/learning/MISBranchingFeatures.h`.
 
-The features are implemented once, in C, and that single function is used both by the featurizer and by the learned rule inside SCIP. A test checks that the features recomputed from the collected files are identical, bit for bit, to the ones computed during the solve: training and inference cannot disagree on what a feature means. After a change of the feature set, the tables are recomputed in seconds; the samples do not need to be collected again.
+The features are implemented once, in C, and that single function is used both by the featurizer and by the learned rule inside SCIP. The featurizer computes all of them; the learned rule computes only the blocks the model reads (graph, covering, estimates), with the same values. A test checks that the features recomputed from the collected files are identical, bit for bit, to the ones computed during the solve: training and inference cannot disagree on what a feature means. After a change of the feature set, the tables are recomputed in seconds; the samples do not need to be collected again.
 
 ## 2. Training
 

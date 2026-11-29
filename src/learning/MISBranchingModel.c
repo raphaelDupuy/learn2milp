@@ -941,3 +941,20 @@ int MISevaluateBranchingModelOnNode(
 
     return 0;
 }
+
+int MISbranchingModelFeaturePrefix(const MISBranchingModel* model)
+{
+    int prefix = 1;
+    int f;
+
+    if( model == NULL || model->feature_indices == NULL )
+        return MIS_BRANCHING_FEATURE_COUNT;
+
+    for( f = 0; f < model->number_of_features; ++f )
+    {
+        if( model->feature_indices[f] + 1 > prefix )
+            prefix = model->feature_indices[f] + 1;
+    }
+
+    return prefix;
+}

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "problems/MIS.hpp"
+#include "problems/Problem.hpp"
 
 /*
  * Turns the strong branching samples collected on one instance into a
@@ -61,8 +62,10 @@ bool countUsableMISStrongBranchingSamples(
     std::string& errorMessage
 );
 
-// Header row of the feature table, without the trailing line break.
-std::string misFeatureTableHeader();
+// Header row of the feature table, without the trailing line break. The
+// covering features (learning/MISBranchingFeatures.h) are only written
+// for the problems that have covering rows.
+std::string misFeatureTableHeader(bool coveringFeatures = false);
 
 /*
  * Reads the node and candidate tables written by the data collection for
@@ -71,6 +74,16 @@ std::string misFeatureTableHeader();
  * The output file is never overwritten. On failure, no output file is
  * left behind and errorMessage describes the problem.
  */
+bool featurizeStrongBranchingSamples(
+    const ProblemInstance& instance,
+    const std::filesystem::path& nodesPath,
+    const std::filesystem::path& candidatesPath,
+    const std::filesystem::path& outputPath,
+    MISFeaturizationResult& result,
+    std::string& errorMessage
+);
+
+// The samples of a maximum independent set.
 bool featurizeMISStrongBranchingSamples(
     const MISInstance& instance,
     const std::filesystem::path& nodesPath,

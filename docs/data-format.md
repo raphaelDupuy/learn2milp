@@ -11,6 +11,8 @@ A batch of instances comes with a `manifest.csv`, one row per instance with its 
 
 A job-shop instance is `NAME.jsp`, in the format of the OR-Library and of the published benchmarks: the numbers of jobs and machines, then one line per job with the machine (from 0) and the duration of each operation, in processing order. A `#` starts a comment that runs to the end of the line, so the files of JSPLIB can be read as they are. A generated instance has a `NAME.jsp.meta` with its seeds (`parameter.time_seed`, `parameter.machine_seed`), and a batch a `manifest.csv` with the seeds and the two bounds of each instance (`include/io/JSSPInstanceIO.hpp`).
 
+A set cover instance is `NAME.scp`, in the format of the OR-Library (Beasley): the numbers of rows and columns, the cost of every column, then for every row the number of columns that cover it followed by those columns, numbered from 1 (`include/io/SetCoverInstanceIO.hpp`). The chain treats the columns as the vertices of a graph without edges. `experiments/covering/pilot/covering_pilot.py generate-setcover` writes instances from the generator of Gasse et al. (2019).
+
 ## Strong branching samples
 
 For an instance `NAME.mis`, `mis-collector` writes three files to the output directory:
@@ -47,7 +49,7 @@ Main columns of the candidate table:
 - `expert_selected`: 1 for the candidate the expert branched on;
 - `pseudocost_down`, `pseudocost_up`, `pseudocost_count_*`, `inferences_*`, `cutoffs_*`, `conflict_score`: what the search has learned about the vertex before the node is branched, as kept by SCIP. Strong branching does not change these statistics: a rule without strong branching sees the same kind of values.
 
-The metadata also names the problem solved on the graph (`problem`: `mis` or `dominating`). On-policy collections (`--policy-model`) have the same tables. Their metadata records the model (`branching_policy`, `policy_model`), the number of branching decisions it took and how many of them agree with the expert (`policy_decisions`, `policy_expert_agreements`).
+The metadata also names the problem (`problem`: `mis`, `dominating` or `setcover`) and, for set cover, its number of rows (`number_of_rows`); `number_of_vertices` is then the number of columns. On-policy collections (`--policy-model`) have the same tables. Their metadata records the model (`branching_policy`, `policy_model`), the number of branching decisions it took and how many of them agree with the expert (`policy_decisions`, `policy_expert_agreements`).
 
 Conventions:
 
@@ -72,11 +74,11 @@ samples = candidates.merge(nodes, on=["sample_index", "node_id"])
 
 ## Training tables
 
-`mis-featurizer` writes `NAME.sb.features.csv`, one row per candidate: `sample_index`, `candidate_position`, `vertex_id`, `node_cutoff`, `expert_selection_valid`, `evaluated`, the expert's answer (`score`, `expert_rank`, `expert_selected`), then one column per feature, named after the feature (see [learning-to-branch.md](learning-to-branch.md#1-features)). The format is documented in `include/services/MISFeaturizationService.hpp`.
+`mis-featurizer` writes `NAME.sb.features.csv`, one row per candidate: `sample_index`, `candidate_position`, `vertex_id`, `node_cutoff`, `expert_selection_valid`, `evaluated`, the expert's answer (`score`, `expert_rank`, `expert_selected`), then one column per feature, named after the feature (see [learning-to-branch.md](learning-to-branch.md#1-features)). The covering features are only written for the dominating set and set cover. The format is documented in `include/services/MISFeaturizationService.hpp`.
 
 ## Benchmark results
 
-`mis-benchmark` writes one CSV row per run, with the columns `instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds`. The bounds are those of the size of a maximum independent set:
+`mis-benchmark` writes one CSV row per run, with the columns `instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem`. `n` is the number of variables (vertices, or columns for set cover) and `m` the number of edges, or of rows for set cover. The bounds are those of the objective of the problem (the size of a maximum independent set for `mis`):
 
 - `settings` names the SCIP settings, followed by `+` and the parameter file and cut selector when there are any (`default+no_node_gomory`, `study+lookahead`);
 - `root_first_lp_bound` is the bound of the first LP of the root, before any cut, and `root_dual_bound` the bound at the end of the root, after its cuts (the optimum when the root closes the gap); the share of the gap closed at the root is (`root_first_lp_bound` − `root_dual_bound`) / (`root_first_lp_bound` − optimum);

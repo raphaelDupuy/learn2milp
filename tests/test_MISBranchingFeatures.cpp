@@ -97,18 +97,21 @@ bool rowEquals(
     const std::vector<double>& expected
 )
 {
-    bool equal = expected.size() == MIS_BRANCHING_FEATURE_COUNT;
+    // Without covering rows, the covering features are 0.
+    bool equal = expected.size() == MIS_BRANCHING_GRAPH_FEATURE_COUNT;
 
     for (int f = 0; equal && f < MIS_BRANCHING_FEATURE_COUNT; ++f)
     {
         const double value =
             features[row * MIS_BRANCHING_FEATURE_COUNT + f];
+        const double wanted =
+            f < MIS_BRANCHING_GRAPH_FEATURE_COUNT ? expected[f] : 0.0;
 
-        if (std::fabs(value - expected[f]) > 1e-12)
+        if (std::fabs(value - wanted) > 1e-12)
         {
             std::cerr << "  row " << row << ", "
                       << MISbranchingFeatureName(f) << ": got " << value
-                      << ", expected " << expected[f] << '\n';
+                      << ", expected " << wanted << '\n';
             equal = false;
         }
     }
@@ -198,8 +201,8 @@ void testReferenceValues()
         && MISbranchingObjectiveGap(-10.0, -8.5, 1) == 1.5
         && MISbranchingObjectiveGap(-10.0, -10.5, 1) == 0.0
         && open.compute() == 0
-        && open.features[MIS_BRANCHING_FEATURE_COUNT - 2] == 0.0
-        && open.features[MIS_BRANCHING_FEATURE_COUNT - 1] == 0.0,
+        && open.features[MIS_BRANCHING_GRAPH_FEATURE_COUNT - 2] == 0.0
+        && open.features[MIS_BRANCHING_GRAPH_FEATURE_COUNT - 1] == 0.0,
         "Node without incumbent has no gap"
     );
 }

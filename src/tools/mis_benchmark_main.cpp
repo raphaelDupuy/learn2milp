@@ -30,15 +30,16 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "      [--parameters FILE] [--cut-selector NAME] [--model PATH]\n"
         << "      [--strong-branching K] [--node-log-dir DIR]"
         << " [--statistics-dir DIR]\n"
-        << "      [--primal-oracle on|off] [--problem mis|dominating]\n\n"
-        << "Solves every .mis instance of a directory with each branching\n"
+        << "      [--primal-oracle on|off] [--problem mis|dominating|setcover]\n\n"
+        << "Solves every instance of a directory with each branching\n"
         << "rule and each SCIP seed, one run at a time, and writes one CSV\n"
         << "row per run.\n\n"
         << "Options:\n"
-        << "  --instances   Directory containing the .mis instances\n"
-        << "  --problem     Problem posed on each graph: mis, maximum\n"
-        << "                independent set (default), or dominating,\n"
-        << "                minimum dominating set\n"
+        << "  --instances   Directory containing the instances: .mis\n"
+        << "                files, or .scp files for the set cover\n"
+        << "  --problem     Problem to solve: mis, maximum independent set\n"
+        << "                of each graph (default), dominating, minimum\n"
+        << "                dominating set of each graph, or setcover\n"
         << "  --rules       Comma-separated branching rules: SCIP rules such\n"
         << "                as relpscost, pscost, vanillafullstrong, or\n"
         << "                misfullstrong (the data collection expert),\n"
@@ -105,7 +106,7 @@ int main(int argc, char* argv[])
     std::string statisticsDirectory;
     bool primalOracle = false;
     int strongBranching = 0;
-    GraphProblem problem = GraphProblem::MaximumIndependentSet;
+    ProblemType problem = ProblemType::MaximumIndependentSet;
 
     try
     {
@@ -121,7 +122,7 @@ int main(int argc, char* argv[])
         settings = options.get(
             "--settings", parseMISBenchmarkSettings, settings);
         timeLimit = options.get("--time-limit", parsePositiveDouble, timeLimit);
-        problem = options.get("--problem", parseGraphProblem, problem);
+        problem = options.get("--problem", parseProblemType, problem);
 
         if (options.has("--seeds"))
             seeds = options.list<unsigned int>("--seeds", parseSCIPSeed);
@@ -213,7 +214,7 @@ int main(int argc, char* argv[])
 
     try
     {
-        instancePaths = listMISInstances(instanceDirectory);
+        instancePaths = listProblemInstances(problem, instanceDirectory);
     }
     catch (const std::filesystem::filesystem_error&)
     {
@@ -224,7 +225,8 @@ int main(int argc, char* argv[])
 
     if (instancePaths.empty())
     {
-        std::cerr << "No .mis instance found in: "
+        std::cerr << "No " << problemInstanceExtension(problem)
+                  << " instance found in: "
                   << instanceDirectory << '\n';
         return 1;
     }
@@ -316,9 +318,9 @@ int main(int argc, char* argv[])
     for (const auto& instancePath : instancePaths)
     {
         std::string errorMessage;
-        LoadedMISInstance loaded;
+        ProblemInstance loaded;
 
-        if (!loadMISInstance(instancePath, loaded, errorMessage))
+        if (!loadProblemInstance(problem, instancePath, loaded, errorMessage))
         {
             std::cerr << errorMessage << '\n';
             return 1;
@@ -331,7 +333,6 @@ int main(int argc, char* argv[])
             for (const std::string& rule : rules)
             {
                 MISBenchmarkConfig config;
-                config.problem = problem;
                 config.branchingRule = rule;
                 config.settings = settings;
                 config.parameterFile = parameterFile;
@@ -356,8 +357,8 @@ int main(int argc, char* argv[])
 
                     MISBenchmarkResult firstResult;
 
-                    if (!benchmarkMIS(
-                            loaded.instance, first, firstResult, errorMessage)
+                    if (!benchmarkProblem(
+                            loaded, first, firstResult, errorMessage)
                         || !firstResult.solved)
                     {
                         std::cerr << "First solve of the primal oracle "
@@ -385,8 +386,8 @@ int main(int argc, char* argv[])
 
                 MISBenchmarkResult result;
 
-                if (!benchmarkMIS(
-                        loaded.instance, config, result, errorMessage))
+                if (!benchmarkProblem(
+                        loaded, config, result, errorMessage))
                 {
                     std::cerr << "Run failed (" << name << ", " << rule
                               << ", seed " << seed << "): "
@@ -398,8 +399,10 @@ int main(int argc, char* argv[])
 
                 output
                     << name << ','
-                    << loaded.instance.n << ','
-                    << loaded.instance.edges.size() << ','
+                    << loaded.graph.n << ','
+                    << (problem == ProblemType::SetCover
+                        ? loaded.setCover.rows.size()
+                        : loaded.graph.edges.size()) << ','
                     << settingsLabel << ','
                     << rule << ','
                     << seed << ','
@@ -425,7 +428,7 @@ int main(int argc, char* argv[])
                     << ',' << result.gateSkipped
                     << ',' << result.learnedFeatureSeconds
                     << ',' << result.learnedModelSeconds
-                    << ',' << graphProblemName(problem) << '\n';
+                    << ',' << problemTypeName(problem) << '\n';
                 output.flush();
 
                 if (!output)
@@ -450,7 +453,7 @@ int main(int argc, char* argv[])
 
     // Summary, in the order the rules were given.
     std::cout
-        << "\nProblem: " << graphProblemName(problem)
+        << "\nProblem: " << problemTypeName(problem)
         << ", settings: " << settingsLabel
         << ", " << instancePaths.size() << " instances, "
         << seeds.size() << " seed(s), time limit " << timeLimit << " s\n"

@@ -1,6 +1,7 @@
 #include "learning/MISBranchingFeatures.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 
 static const char* const FEATURE_NAMES[MIS_BRANCHING_FEATURE_COUNT] = {
     "lp_value",
@@ -46,7 +47,30 @@ static const char* const FEATURE_NAMES[MIS_BRANCHING_FEATURE_COUNT] = {
     "cutoffs_up",
     "conflict_score_relative",
     "objective_gap",
-    "has_incumbent"
+    "has_incumbent",
+    "objective",
+    "objective_relative",
+    "objective_rank",
+    "rows",
+    "open_rows",
+    "tight_rows",
+    "open_row_free_min",
+    "open_row_free_mean",
+    "open_row_share_max",
+    "open_row_share_mean",
+    "open_row_fractional_mean",
+    "down_deficit",
+    "down_deficit_rank",
+    "cost_per_open_row_rank",
+    "down_replacement_cost",
+    "down_net_change",
+    "down_dearest_row",
+    "up_freed_cost",
+    "up_net_change",
+    "estimated_score",
+    "estimated_score_rank",
+    "lp_cost_share",
+    "dominated"
 };
 
 enum
@@ -94,7 +118,30 @@ enum
     F_CUTOFFS_UP,
     F_CONFLICT_SCORE_RELATIVE,
     F_OBJECTIVE_GAP,
-    F_HAS_INCUMBENT
+    F_HAS_INCUMBENT,
+    F_OBJECTIVE,
+    F_OBJECTIVE_RELATIVE,
+    F_OBJECTIVE_RANK,
+    F_ROWS,
+    F_OPEN_ROWS,
+    F_TIGHT_ROWS,
+    F_OPEN_ROW_FREE_MIN,
+    F_OPEN_ROW_FREE_MEAN,
+    F_OPEN_ROW_SHARE_MAX,
+    F_OPEN_ROW_SHARE_MEAN,
+    F_OPEN_ROW_FRACTIONAL_MEAN,
+    F_DOWN_DEFICIT,
+    F_DOWN_DEFICIT_RANK,
+    F_COST_PER_OPEN_ROW_RANK,
+    F_DOWN_REPLACEMENT_COST,
+    F_DOWN_NET_CHANGE,
+    F_DOWN_DEAREST_ROW,
+    F_UP_FREED_COST,
+    F_UP_NET_CHANGE,
+    F_ESTIMATED_SCORE,
+    F_ESTIMATED_SCORE_RANK,
+    F_LP_COST_SHARE,
+    F_DOMINATED
 };
 
 double MISbranchingObjectiveGap(
@@ -224,11 +271,541 @@ int isFreeState(MISVertexState state)
         || state == MIS_VERTEX_FRACTIONAL;
 }
 
+
+/* Whether the covering rows of the graph are consistent. */
+static
+int coveringRowsValid(const MISFeatureGraph* graph)
+{
+    const int n = graph->number_of_vertices;
+    int r;
+    int v;
+    int k;
+
+    if( graph->number_of_rows < 0 )
+        return 0;
+
+    if( graph->number_of_rows == 0 )
+        return 1;
+
+    if( graph->row_offsets == NULL || graph->row_vertices == NULL
+        || graph->vertex_row_offsets == NULL || graph->vertex_rows == NULL
+        || graph->objective == NULL )
+        return 0;
+
+    for( r = 0; r < graph->number_of_rows; ++r )
+    {
+        if( graph->row_offsets[r + 1] < graph->row_offsets[r] )
+            return 0;
+
+        for( k = graph->row_offsets[r]; k < graph->row_offsets[r + 1]; ++k )
+        {
+            if( graph->row_vertices[k] < 0 || graph->row_vertices[k] >= n )
+                return 0;
+        }
+    }
+
+    for( v = 0; v < n; ++v )
+    {
+        if( graph->vertex_row_offsets[v + 1] < graph->vertex_row_offsets[v]
+            || !(graph->objective[v] > 0.0) )
+            return 0;
+
+        for( k = graph->vertex_row_offsets[v]; k < graph->vertex_row_offsets[v + 1]; ++k )
+        {
+            if( graph->vertex_rows[k] < 0
+                || graph->vertex_rows[k] >= graph->number_of_rows )
+                return 0;
+        }
+    }
+
+    return 1;
+}
+
+/* Share of the candidates whose value in column feature is smaller. */
+static
+void rankColumn(
+    double* features,
+    int number_of_candidates,
+    int feature,
+    int rank_feature
+)
+{
+    int c;
+    int other;
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        int smaller = 0;
+
+        for( other = 0; other < number_of_candidates; ++other )
+        {
+            if( features[(size_t)other * MIS_BRANCHING_FEATURE_COUNT + feature]
+                < row[feature] )
+                ++smaller;
+        }
+
+        row[rank_feature] = (double)smaller / (double)number_of_candidates;
+    }
+}
+
+/* Objective over open rows (at least one) of a candidate's features. */
+static
+double greedyRatio(const double* row)
+{
+    return row[F_OBJECTIVE] / (row[F_OPEN_ROWS] > 1.0 ? row[F_OPEN_ROWS] : 1.0);
+}
+
+
+/*
+ * First-order estimates of the two children of every candidate (features
+ * 58 to 66), from the covering rows. max_objective is the largest
+ * objective coefficient; activity, open and free_count are the LP
+ * activity, openness and free vertices of every row. Returns 0, or 1 if
+ * memory runs out.
+ */
+static
+int computeBranchEstimates(
+    const MISFeatureGraph* graph,
+    const MISBranchingNode* node,
+    const double* lp_values,
+    double max_objective,
+    const double* activity,
+    const int* open,
+    const int* free_count,
+    double* features
+)
+{
+    const MISVertexState* states = node->vertex_states;
+    const double* cost = graph->objective;
+    const double tolerance = MIS_BRANCHING_FEATURE_TIGHT_TOLERANCE;
+    const int n = graph->number_of_vertices;
+    const int rows = graph->number_of_rows;
+    const int number_of_candidates = node->number_of_candidates;
+    const int entries = graph->row_offsets[rows];
+    double lp_cost = 0.0;
+    double* cheapest_cost;
+    double* second_cost;
+    int* cheapest;
+    int* positive_offsets;
+    int* positive;
+    int* row_stamp;
+    int* open_count;
+    int* shared;
+    int* stamp;
+    int* touched;
+    void* memory;
+    int c;
+    int r;
+    int v;
+
+    memory = malloc((size_t)rows * (2 * sizeof(double) + 3 * sizeof(int))
+        + sizeof(int) + (size_t)entries * sizeof(int) + (size_t)n * 4 * sizeof(int) + 1);
+
+    if( memory == NULL )
+        return 1;
+
+    cheapest_cost = (double*)memory;
+    second_cost = cheapest_cost + rows;
+    cheapest = (int*)(second_cost + rows);
+    row_stamp = cheapest + rows;
+    positive_offsets = row_stamp + rows;
+    positive = positive_offsets + rows + 1;
+    open_count = positive + entries;
+    shared = open_count + n;
+    stamp = shared + n;
+    touched = stamp + n;
+
+    for( v = 0; v < n; ++v )
+    {
+        stamp[v] = -1;
+        open_count[v] = 0;
+        lp_cost += cost[v] * lp_values[v];
+    }
+
+    /* Per row: its two cheapest free vertices whose LP value can still
+     * grow, and the list of its free vertices positive in the LP, in row
+     * order. Per vertex: its open rows. */
+    positive_offsets[0] = 0;
+
+    for( r = 0; r < rows; ++r )
+    {
+        int k;
+
+        cheapest[r] = -1;
+        cheapest_cost[r] = -1.0;
+        second_cost[r] = -1.0;
+        row_stamp[r] = -1;
+        positive_offsets[r + 1] = positive_offsets[r];
+
+        for( k = graph->row_offsets[r]; k < graph->row_offsets[r + 1]; ++k )
+        {
+            const int u = graph->row_vertices[k];
+
+            if( !isFreeState(states[u]) )
+                continue;
+
+            open_count[u] += open[r];
+
+            if( lp_values[u] > tolerance )
+                positive[positive_offsets[r + 1]++] = u;
+
+            if( lp_values[u] < 1.0 - tolerance )
+            {
+                if( cheapest[r] < 0 || cost[u] < cheapest_cost[r] )
+                {
+                    second_cost[r] = cheapest_cost[r];
+                    cheapest_cost[r] = cost[u];
+                    cheapest[r] = u;
+                }
+                else if( second_cost[r] < 0.0 || cost[u] < second_cost[r] )
+                    second_cost[r] = cost[u];
+            }
+        }
+    }
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        const int vertex = node->candidate_vertices[c];
+        const double value = lp_values[vertex];
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        double replacement = 0.0;
+        double dearest = 0.0;
+        double freed = 0.0;
+        int open_rows = 0;
+        int probe = -1;
+        int number_touched = 0;
+        int dominated = 0;
+        int k;
+        int t;
+
+        /* One pass over the rows of the candidate: the coverage lost at 0,
+         * its open rows marked, and, for every other vertex positive in the
+         * LP met in them, how many open rows it shares with the candidate
+         * (touched lists them in the order they are met). */
+        for( k = graph->vertex_row_offsets[vertex]; k < graph->vertex_row_offsets[vertex + 1]; ++k )
+        {
+            int i;
+
+            r = graph->vertex_rows[k];
+
+            for( i = positive_offsets[r]; i < positive_offsets[r + 1]; ++i )
+            {
+                const int u = positive[i];
+
+                if( u == vertex )
+                    continue;
+
+                if( stamp[u] != c )
+                {
+                    stamp[u] = c;
+                    shared[u] = 0;
+                    touched[number_touched++] = u;
+                }
+
+                shared[u] += open[r];
+            }
+
+            if( !open[r] )
+                continue;
+
+            ++open_rows;
+            row_stamp[r] = c;
+
+            /* The open row with the fewest free vertices. */
+            if( probe < 0 || free_count[r] < free_count[probe] )
+                probe = r;
+
+            /* Coverage lost when the candidate goes to 0, bought back from
+             * the cheapest other vertex that can grow (twice the largest
+             * cost when there is none). */
+            {
+                const double deficit = 1.0 - (activity[r] - value);
+
+                if( deficit > 0.0 )
+                {
+                    double alternative = (cheapest[r] == vertex) ? second_cost[r] : cheapest_cost[r];
+
+                    if( alternative < 0.0 )
+                        alternative = 2.0 * max_objective;
+
+                    replacement += deficit * alternative;
+
+                    if( alternative / cost[vertex] > dearest )
+                        dearest = alternative / cost[vertex];
+                }
+            }
+        }
+
+        /* Vertices made useless by the candidate at 1: positive in the LP,
+         * every open row of theirs is a row of the candidate. */
+        for( t = 0; t < number_touched; ++t )
+        {
+            const int u = touched[t];
+
+            if( shared[u] == open_count[u] )
+                freed += cost[u] * lp_values[u];
+        }
+
+        /* Dominated: a cheaper free vertex (or as cheap, of smaller index)
+         * is in every open row of the candidate, so in the probe row. */
+        if( open_rows == 0 )
+            dominated = 1;
+        else
+        {
+            int i;
+
+            for( i = graph->row_offsets[probe]; !dominated && i < graph->row_offsets[probe + 1]; ++i )
+            {
+                const int u = graph->row_vertices[i];
+                int common = 0;
+                int m;
+
+                if( u == vertex || !isFreeState(states[u])
+                    || cost[u] > cost[vertex] || (cost[u] == cost[vertex] && u > vertex)
+                    || open_count[u] < open_rows )
+                    continue;
+
+                for( m = graph->vertex_row_offsets[u]; m < graph->vertex_row_offsets[u + 1]; ++m )
+                    common += (row_stamp[graph->vertex_rows[m]] == c);
+
+                dominated = (common == open_rows);
+            }
+        }
+
+        row[F_DOWN_REPLACEMENT_COST] = replacement / max_objective;
+        row[F_DOWN_NET_CHANGE] = (replacement - cost[vertex] * value) / max_objective;
+        row[F_DOWN_DEAREST_ROW] = dearest;
+        row[F_UP_FREED_COST] = freed / max_objective;
+        row[F_UP_NET_CHANGE] = (cost[vertex] * (1.0 - value) - freed) / max_objective;
+        row[F_ESTIMATED_SCORE] =
+            (row[F_DOWN_NET_CHANGE] > MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON
+                ? row[F_DOWN_NET_CHANGE] : MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON)
+            * (row[F_UP_NET_CHANGE] > MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON
+                ? row[F_UP_NET_CHANGE] : MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON);
+        row[F_LP_COST_SHARE] = (lp_cost > 0.0) ? cost[vertex] * value / lp_cost : 0.0;
+        row[F_DOMINATED] = (double)dominated;
+    }
+
+    rankColumn(features, number_of_candidates, F_ESTIMATED_SCORE, F_ESTIMATED_SCORE_RANK);
+
+    free(memory);
+    return 0;
+}
+
+/* Covering features (44 to 66) of every candidate, from the LP value of
+ * every vertex; with count <= 58, the estimates of the children (58 to 66)
+ * are not computed and left at 0. Returns 0, or 1 if memory runs out. */
+static
+int computeCoveringFeatures(
+    const MISFeatureGraph* graph,
+    const MISBranchingNode* node,
+    const double* lp_values,
+    double* features,
+    int count
+)
+{
+    const MISVertexState* states = node->vertex_states;
+    const int number_of_candidates = node->number_of_candidates;
+    const int rows = graph->number_of_rows;
+    double max_objective = 0.0;
+    double max_candidate_objective = 0.0;
+    double* activity;
+    int* open;
+    int* free_count;
+    int* fractional_count;
+    void* memory;
+    int result = 0;
+    int c;
+    int r;
+    int v;
+    int f;
+
+    if( graph->number_of_rows == 0 || count <= MIS_BRANCHING_GRAPH_FEATURE_COUNT )
+    {
+        for( c = 0; c < number_of_candidates; ++c )
+        {
+            double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+
+            for( f = MIS_BRANCHING_GRAPH_FEATURE_COUNT; f < MIS_BRANCHING_FEATURE_COUNT; ++f )
+                row[f] = 0.0;
+        }
+
+        return 0;
+    }
+
+    for( v = 0; v < graph->number_of_vertices; ++v )
+    {
+        if( graph->objective[v] > max_objective )
+            max_objective = graph->objective[v];
+    }
+
+    memory = malloc((size_t)rows * (sizeof(double) + 3 * sizeof(int)) + 1);
+
+    if( memory == NULL )
+        return 1;
+
+    activity = (double*)memory;
+    open = (int*)(activity + rows);
+    free_count = open + rows;
+    fractional_count = free_count + rows;
+
+    /* Per row, once per node: LP activity, whether it is open (no vertex
+     * fixed to 1), free and fractional vertices. */
+    for( r = 0; r < rows; ++r )
+    {
+        int i;
+
+        activity[r] = 0.0;
+        open[r] = 1;
+        free_count[r] = 0;
+        fractional_count[r] = 0;
+
+        for( i = graph->row_offsets[r]; i < graph->row_offsets[r + 1]; ++i )
+        {
+            const int u = graph->row_vertices[i];
+
+            activity[r] += lp_values[u];
+
+            if( states[u] == MIS_VERTEX_FIXED_ONE )
+                open[r] = 0;
+            else if( isFreeState(states[u]) )
+                ++free_count[r];
+
+            if( states[u] == MIS_VERTEX_FRACTIONAL )
+                ++fractional_count[r];
+        }
+    }
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        const double cost = graph->objective[node->candidate_vertices[c]];
+
+        if( cost > max_candidate_objective )
+            max_candidate_objective = cost;
+    }
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        const int vertex = node->candidate_vertices[c];
+        const double value = lp_values[vertex];
+        const double cost = graph->objective[vertex];
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        double free_sum = 0.0;
+        double share_sum = 0.0;
+        double share_max = 0.0;
+        double fractional_sum = 0.0;
+        double deficit = 0.0;
+        int free_min = 0;
+        int open_rows = 0;
+        int tight_rows = 0;
+        int k;
+
+        for( k = graph->vertex_row_offsets[vertex];
+             k < graph->vertex_row_offsets[vertex + 1];
+             ++k )
+        {
+            const int s = graph->vertex_rows[k];
+
+            if( !open[s] )
+                continue;
+
+            ++open_rows;
+
+            if( activity[s] <= 1.0 + MIS_BRANCHING_FEATURE_TIGHT_TOLERANCE )
+                ++tight_rows;
+
+            if( open_rows == 1 || free_count[s] < free_min )
+                free_min = free_count[s];
+
+            free_sum += free_count[s];
+            fractional_sum += fractional_count[s];
+
+            /* The candidate is in the row, so the activity is positive. */
+            {
+                const double share = value / activity[s];
+
+                share_sum += share;
+
+                if( share > share_max )
+                    share_max = share;
+            }
+
+            if( 1.0 - (activity[s] - value) > 0.0 )
+                deficit += 1.0 - (activity[s] - value);
+        }
+
+        row[F_OBJECTIVE] = cost / max_objective;
+        row[F_OBJECTIVE_RELATIVE] = cost / max_candidate_objective;
+        row[F_ROWS] = (double)(graph->vertex_row_offsets[vertex + 1]
+            - graph->vertex_row_offsets[vertex]);
+        row[F_OPEN_ROWS] = (double)open_rows;
+        row[F_TIGHT_ROWS] = (double)tight_rows;
+        row[F_OPEN_ROW_FREE_MIN] = (double)free_min;
+        row[F_OPEN_ROW_FREE_MEAN] = (open_rows > 0) ? free_sum / open_rows : 0.0;
+        row[F_OPEN_ROW_SHARE_MAX] = share_max;
+        row[F_OPEN_ROW_SHARE_MEAN] = (open_rows > 0) ? share_sum / open_rows : 0.0;
+        row[F_OPEN_ROW_FRACTIONAL_MEAN] =
+            (open_rows > 0) ? fractional_sum / open_rows : 0.0;
+        row[F_DOWN_DEFICIT] = deficit;
+    }
+
+    rankColumn(features, number_of_candidates, F_OBJECTIVE, F_OBJECTIVE_RANK);
+    rankColumn(features, number_of_candidates, F_DOWN_DEFICIT, F_DOWN_DEFICIT_RANK);
+
+    /* Rank of the ratio of the greedy heuristic, recomputed from the
+     * objective and the open rows of every candidate. */
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        const double ratio = greedyRatio(row);
+        int smaller = 0;
+        int other;
+
+        for( other = 0; other < number_of_candidates; ++other )
+        {
+            if( greedyRatio(features + (size_t)other * MIS_BRANCHING_FEATURE_COUNT)
+                < ratio )
+                ++smaller;
+        }
+
+        row[F_COST_PER_OPEN_ROW_RANK] = (double)smaller / (double)number_of_candidates;
+    }
+
+    if( count <= F_DOWN_REPLACEMENT_COST )
+    {
+        for( c = 0; c < number_of_candidates; ++c )
+        {
+            double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+
+            for( f = F_DOWN_REPLACEMENT_COST; f < MIS_BRANCHING_FEATURE_COUNT; ++f )
+                row[f] = 0.0;
+        }
+    }
+    else
+        result = computeBranchEstimates(graph, node, lp_values, max_objective,
+            activity, open, free_count, features);
+
+    free(memory);
+    return result;
+}
+
 int MIScomputeBranchingFeatures(
     const MISFeatureGraph* graph,
     const MISBranchingNode* node,
     double* work,
     double* features
+)
+{
+    return MIScomputeBranchingFeaturePrefix(graph, node, work, features, MIS_BRANCHING_FEATURE_COUNT);
+}
+
+int MIScomputeBranchingFeaturePrefix(
+    const MISFeatureGraph* graph,
+    const MISBranchingNode* node,
+    double* work,
+    double* features,
+    int count
 )
 {
     const MISVertexState* vertex_states;
@@ -281,6 +858,9 @@ int MIScomputeBranchingFeatures(
     if( number_of_candidates > 0
         && (candidate_vertices == NULL || candidate_lp_values == NULL
             || candidate_histories == NULL || features == NULL) )
+        return 1;
+
+    if( !coveringRowsValid(graph) )
         return 1;
 
     lp_values = work;
@@ -655,5 +1235,5 @@ int MIScomputeBranchingFeatures(
             (double)smaller_pseudocost_score / (double)number_of_candidates;
     }
 
-    return 0;
+    return computeCoveringFeatures(graph, node, lp_values, features, count);
 }

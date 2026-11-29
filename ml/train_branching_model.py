@@ -309,8 +309,8 @@ class MessagePassing(torch.nn.Module):
 
 
 class BipartiteScorer(torch.nn.Module):
-    """Bipartite model over the free vertices and the active edge
-    constraints (after Gasse et al. 2019): dense layers on each side, then
+    """Bipartite model over the free vertices and the active constraints
+    (edges of a graph, or open covering rows), after Gasse et al. 2019: dense layers on each side, then
     `rounds` pairs of message layers, vertices to constraints and back, and
     a linear output on the candidates."""
 
@@ -367,14 +367,14 @@ class BipartiteScorer(torch.nn.Module):
         for layer in self.constraint:
             c = torch.relu(layer(c))
 
-        endpoints = tensor(batch.endpoints)
-        incident_vertex = endpoints.t().reshape(-1)
-        incident_constraint = torch.arange(len(c), device=device).repeat(2)
+        incident_vertex = tensor(batch.incidence_vertex)
+        incident_constraint = tensor(batch.incidence_constraint)
         degree = torch.bincount(incident_vertex, minlength=len(v)).clamp(min=1).unsqueeze(1).to(v.dtype)
+        constraint_degree = tensor(batch.constraint_degree).unsqueeze(1).to(c.dtype)
 
         for layer in self.messages:
             if layer.direction == "to_constraints":
-                c = layer(c, v, incident_constraint, incident_vertex, 2.0)
+                c = layer(c, v, incident_constraint, incident_vertex, constraint_degree)
             else:
                 v = layer(v, c, incident_vertex, incident_constraint, degree)
 

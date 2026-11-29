@@ -212,9 +212,11 @@ SCIP_RETCODE scoreCandidates(
         SCIPgetLPObjval(scip), upperbound, !SCIPisInfinity(scip, upperbound)
     );
 
-    /* The same function builds the training tables. */
-    if( MIScomputeBranchingFeatures(
-            data->graph, &node, featurework, features) != 0 )
+    /* The same function builds the training tables; only the features
+     * the model reads are computed. */
+    if( MIScomputeBranchingFeaturePrefix(
+            data->graph, &node, featurework, features,
+            MISbranchingModelFeaturePrefix(data->model)) != 0 )
         return SCIP_INVALIDDATA;
 
     SCIP_CALL( SCIPstopClock(scip, data->featureclock) );

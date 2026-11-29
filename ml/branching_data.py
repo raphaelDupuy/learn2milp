@@ -79,7 +79,11 @@ class BranchingDataset:
     state_offsets [samples + 1], the states of sample s are
                   states[state_offsets[s] : state_offsets[s + 1]]
     instance_edges
-                  per instance, its edges [m, 2]
+                  per instance, its edges [m, 2] (none for a set cover)
+    instance_rows per instance, its covering rows as (offsets [rows + 1],
+                  columns), or None for a graph
+    instance_costs
+                  per instance, the cost of every column, or None
 
     After with_parents() only:
 
@@ -109,6 +113,8 @@ class BranchingDataset:
     states: np.ndarray | None = None
     state_offsets: np.ndarray | None = None
     instance_edges: list[np.ndarray] | None = None
+    instance_rows: list[tuple[np.ndarray, np.ndarray] | None] | None = None
+    instance_costs: list[np.ndarray | None] | None = None
     parent: np.ndarray | None = None
     parent_positions: np.ndarray | None = None
 
@@ -311,11 +317,23 @@ class BranchingDataset:
         """
         paths = find_instance_files(instances_root, self.instance_names)
         instance_edges = []
+        instance_rows: list[tuple[np.ndarray, np.ndarray] | None] = []
+        instance_costs: list[np.ndarray | None] = []
         parts = []
         counts = np.zeros(self.number_of_samples, np.int64)
 
         for index, name in enumerate(self.instance_names):
-            number_of_vertices, graph_edges = read_instance_graph(paths[name])
+            if paths[name].suffix == ".scp":
+                costs, row_offsets, row_columns = read_set_cover_instance(paths[name])
+                number_of_vertices = len(costs)
+                graph_edges = np.zeros((0, 2), np.int64)
+                instance_rows.append((row_offsets, row_columns))
+                instance_costs.append(costs)
+            else:
+                number_of_vertices, graph_edges = read_instance_graph(paths[name])
+                instance_rows.append(None)
+                instance_costs.append(None)
+
             instance_edges.append(graph_edges)
             samples = np.flatnonzero(self.instance == index)
 
@@ -362,6 +380,8 @@ class BranchingDataset:
             states=np.concatenate(parts) if parts else np.zeros(0, np.uint8),
             state_offsets=state_offsets,
             instance_edges=instance_edges,
+            instance_rows=instance_rows,
+            instance_costs=instance_costs,
         )
 
     def with_parents(self) -> BranchingDataset:
@@ -408,6 +428,81 @@ class BranchingDataset:
 
         return dataclasses.replace(self, parent=parent, parent_positions=parent_positions)
 
+    def _covering_graph(self, sample: int, vertex_count: int, constraint_count: int) -> dict[str, np.ndarray]:
+        """Free columns and open rows of one set cover sample.
+
+        A row is open when no column of it is fixed to 1; the graph links
+        every open row to its free columns. Constraint inputs: surplus
+        (LP activity - 1), tight, number of fractional columns. Vertex
+        inputs: those of VERTEX_INPUT_NAMES (degree = rows of the column,
+        free degree = its open rows), then its cost over the largest cost.
+        """
+        assert self.states is not None and self.state_offsets is not None
+        assert self.instance_rows is not None and self.instance_costs is not None
+        index = int(self.instance[sample])
+        row_offsets, row_columns = self.instance_rows[index]
+        costs = self.instance_costs[index]
+        states = self.states[self.state_offsets[sample] : self.state_offsets[sample + 1]]
+        rows = slice(int(self.offsets[sample]), int(self.offsets[sample + 1]))
+        candidates = self.vertices[rows]
+        n = len(states)
+        number_of_rows = len(row_offsets) - 1
+
+        free = (states >= FREE_LP_ZERO) & (states <= FRACTIONAL)
+        fractional = states == FRACTIONAL
+        x = np.where((states == FREE_LP_ONE) | (states == FIXED_ONE), 1.0, 0.0)
+        x[candidates] = self.lp_values[rows]
+
+        row_of_entry = np.repeat(np.arange(number_of_rows), np.diff(row_offsets))
+        fixed_one = np.bincount(row_of_entry, weights=(states[row_columns] == FIXED_ONE), minlength=number_of_rows)
+        open_row = fixed_one == 0
+        activity = np.bincount(row_of_entry, weights=x[row_columns], minlength=number_of_rows)
+        fractional_count = np.bincount(row_of_entry, weights=fractional[row_columns], minlength=number_of_rows)
+
+        kept = open_row[row_of_entry] & free[row_columns]
+        open_rows = np.flatnonzero(open_row)
+        constraint_of_row = np.full(number_of_rows, -1, np.int64)
+        constraint_of_row[open_rows] = np.arange(len(open_rows))
+
+        free_vertices = np.flatnonzero(free)
+        row_of_vertex = np.full(n, -1, np.int64)
+        row_of_vertex[free_vertices] = vertex_count + np.arange(len(free_vertices))
+
+        degree = np.bincount(row_columns, minlength=n)
+        free_degree = np.bincount(row_columns[open_row[row_of_entry]], minlength=n)
+        surplus = activity[open_rows] - 1.0
+        incidence_vertex = row_of_vertex[row_columns[kept]]
+        incidence_constraint = constraint_count + constraint_of_row[row_of_entry[kept]]
+
+        features = np.zeros((len(free_vertices), self.features.shape[1]), np.float32)
+        features[row_of_vertex[candidates] - vertex_count] = self.features[rows]
+
+        return {
+            "candidate_features": features,
+            "is_candidate": fractional[free_vertices],
+            "vertex_inputs": np.stack(
+                [
+                    states[free_vertices] == FREE_LP_ZERO,
+                    states[free_vertices] == FREE_LP_ONE,
+                    fractional[free_vertices],
+                    x[free_vertices],
+                    degree[free_vertices],
+                    free_degree[free_vertices],
+                    costs[free_vertices] / costs.max(),
+                ],
+                axis=1,
+            ).astype(np.float32),
+            "constraint_inputs": np.stack(
+                [surplus, surplus <= TIGHT_TOLERANCE, fractional_count[open_rows]], axis=1
+            ).astype(np.float32),
+            "incidence_constraint": incidence_constraint,
+            "incidence_vertex": incidence_vertex,
+            "constraint_degree": np.maximum(
+                np.bincount(incidence_constraint - constraint_count, minlength=len(open_rows)), 1
+            ).astype(np.float32),
+            "candidate_rows": row_of_vertex[candidates],
+        }
+
     def bipartite_batch(self, samples: np.ndarray) -> BipartiteBatch:
         """Free vertices and active constraints of some samples.
 
@@ -424,9 +519,27 @@ class BranchingDataset:
         samples = np.asarray(samples, np.int64)
         candidate_features, vertex_inputs, constraint_inputs = [], [], []
         endpoints, candidate_rows, is_candidate = [], [], []
+        incidence_constraint, incidence_vertex, constraint_degree = [], [], []
         vertex_count = 0
+        constraint_count = 0
 
         for sample in samples:
+            covering = self.instance_rows is not None and self.instance_rows[int(self.instance[sample])] is not None
+
+            if covering:
+                parts = self._covering_graph(sample, vertex_count, constraint_count)
+                candidate_features.append(parts["candidate_features"])
+                is_candidate.append(parts["is_candidate"])
+                vertex_inputs.append(parts["vertex_inputs"])
+                constraint_inputs.append(parts["constraint_inputs"])
+                incidence_constraint.append(parts["incidence_constraint"])
+                incidence_vertex.append(parts["incidence_vertex"])
+                constraint_degree.append(parts["constraint_degree"])
+                candidate_rows.append(parts["candidate_rows"])
+                vertex_count += len(parts["vertex_inputs"])
+                constraint_count += len(parts["constraint_inputs"])
+                continue
+
             states = self.states[self.state_offsets[sample] : self.state_offsets[sample + 1]]
             graph_edges = self.instance_edges[int(self.instance[sample])]
             rows = slice(int(self.offsets[sample]), int(self.offsets[sample + 1]))
@@ -477,8 +590,12 @@ class BranchingDataset:
                 ).astype(np.float32)
             )
             endpoints.append(row_of_vertex[ends])
+            incidence_constraint.append(constraint_count + np.tile(np.arange(len(ends)), 2))
+            incidence_vertex.append(row_of_vertex[ends].T.reshape(-1))
+            constraint_degree.append(np.full(len(ends), 2.0, np.float32))
             candidate_rows.append(row_of_vertex[candidates])
             vertex_count += len(free_vertices)
+            constraint_count += len(ends)
 
         lengths = self.lengths[samples]
 
@@ -487,7 +604,10 @@ class BranchingDataset:
             is_candidate=np.concatenate(is_candidate),
             vertex_inputs=np.concatenate(vertex_inputs),
             constraint_inputs=np.concatenate(constraint_inputs),
-            endpoints=np.concatenate(endpoints).reshape(-1, 2),
+            endpoints=np.concatenate(endpoints).reshape(-1, 2) if endpoints else np.zeros((0, 2), np.int64),
+            incidence_constraint=np.concatenate(incidence_constraint),
+            incidence_vertex=np.concatenate(incidence_vertex),
+            constraint_degree=np.concatenate(constraint_degree),
             candidate_rows=np.concatenate(candidate_rows),
             sample_of_candidate=np.repeat(np.arange(len(samples)), lengths),
             position=np.arange(int(lengths.sum())) - np.repeat(np.cumsum(lengths) - lengths, lengths),
@@ -541,6 +661,12 @@ class BipartiteBatch:
     vertex_inputs       [vertices, len(VERTEX_INPUT_NAMES)]
     constraint_inputs   [constraints, len(CONSTRAINT_INPUT_NAMES)]
     endpoints           [constraints, 2], vertex rows of each constraint
+                        (edge constraints only; empty for covering rows)
+    incidence_constraint, incidence_vertex
+                        [incidences], constraint and vertex row of every
+                        link between a constraint and a vertex
+    constraint_degree   [constraints], number of vertices of each
+                        constraint (at least 1)
     candidate_rows      [candidates], vertex row of each candidate
     sample_of_candidate, position
                         [candidates], sample and position of each candidate
@@ -551,6 +677,9 @@ class BipartiteBatch:
     vertex_inputs: np.ndarray
     constraint_inputs: np.ndarray
     endpoints: np.ndarray
+    incidence_constraint: np.ndarray
+    incidence_vertex: np.ndarray
+    constraint_degree: np.ndarray
     candidate_rows: np.ndarray
     sample_of_candidate: np.ndarray
     position: np.ndarray
@@ -580,8 +709,9 @@ def find_instance_files(
     """Instance file of each name (without .mis), searched for under root."""
     found: dict[str, list[pathlib.Path]] = {}
 
-    for path in pathlib.Path(root).rglob("*.mis"):
-        found.setdefault(path.stem, []).append(path)
+    for pattern in ("*.mis", "*.scp"):
+        for path in pathlib.Path(root).rglob(pattern):
+            found.setdefault(path.stem, []).append(path)
 
     paths = {}
 
@@ -589,7 +719,7 @@ def find_instance_files(
         candidates = found.get(name, [])
 
         if not candidates:
-            raise FileNotFoundError(f"No instance file {name}.mis under {root}")
+            raise FileNotFoundError(f"No instance file {name}.mis or {name}.scp under {root}")
 
         contents = {path.read_bytes() for path in candidates}
 
@@ -599,6 +729,25 @@ def find_instance_files(
         paths[name] = candidates[0]
 
     return paths
+
+
+def read_set_cover_instance(path: str | pathlib.Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Costs, row offsets and columns (from 0) of an OR-Library .scp file."""
+    numbers = np.array(pathlib.Path(path).read_text().split(), np.float64)
+    rows, columns = int(numbers[0]), int(numbers[1])
+    costs = numbers[2 : 2 + columns]
+    position = 2 + columns
+    offsets = [0]
+    entries = []
+
+    for _ in range(rows):
+        count = int(numbers[position])
+        row = np.unique(numbers[position + 1 : position + 1 + count].astype(np.int64) - 1)
+        entries.append(row)
+        offsets.append(offsets[-1] + len(row))
+        position += 1 + count
+
+    return costs, np.array(offsets, np.int64), np.concatenate(entries) if entries else np.zeros(0, np.int64)
 
 
 def read_instance_graph(path: str | pathlib.Path) -> tuple[int, np.ndarray]:

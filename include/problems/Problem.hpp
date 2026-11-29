@@ -6,37 +6,83 @@
 #include <scip/scip.h>
 
 #include "problems/MIS.hpp"
+#include "problems/SetCover.hpp"
 
 /*
- * The problems posed on a graph (a .mis instance), with one binary
- * variable x_v per vertex. The branching rules, the features and the
- * samples only see the graph and these variables, so the same chain
- * serves every problem of this list.
+ * The problems the chain solves, all with one binary variable x_v per
+ * vertex of a graph. The branching rules, the features and the samples
+ * only see the graph, its covering rows and these variables, so the same
+ * chain serves every problem of this list.
  */
-enum class GraphProblem
+enum class ProblemType
 {
     // Maximum independent set: max sum x_v, x_u + x_v <= 1 on every edge.
     MaximumIndependentSet,
     // Minimum dominating set: min sum x_v, and every vertex is in the set
     // or has a neighbour in it: x_v + sum of x_u over N(v) >= 1.
-    MinimumDominatingSet
+    MinimumDominatingSet,
+    // Set cover (problems/SetCover.hpp): one vertex per column, and a
+    // graph without edges.
+    SetCover
 };
 
-// Names used on the command line and in result tables: "mis" and
-// "dominating".
-const char* graphProblemName(GraphProblem problem);
+// Names used on the command line and in result tables: "mis",
+// "dominating" and "setcover".
+const char* problemTypeName(ProblemType type);
 
-bool parseGraphProblem(const std::string& name, GraphProblem& problem);
+bool parseProblemType(const std::string& name, ProblemType& type);
+
+// Extension of the instance files: ".mis" for the problems posed on a
+// graph, ".scp" for the set cover.
+const char* problemInstanceExtension(ProblemType type);
+
+struct ProblemInstance
+{
+    ProblemType type = ProblemType::MaximumIndependentSet;
+
+    // The variables are its vertices. For the set cover, one vertex per
+    // column and no edge.
+    MISInstance graph{0, {}};
+
+    // Set cover only.
+    SetCoverInstance setCover;
+
+    static ProblemInstance fromGraph(ProblemType type, MISInstance graph);
+    static ProblemInstance fromSetCover(SetCoverInstance setCover);
+};
+
+// Checks the graph (validateMISInstance()) and, for the set cover, the
+// set cover instance and that the graph has one vertex per column and no
+// edge. On failure, errorMessage describes the first problem found.
+bool validateProblemInstance(
+    const ProblemInstance& instance,
+    std::string& errorMessage
+);
+
+// Number of constraints of the model: edges for the MIS, vertices for
+// the dominating set, rows for the set cover.
+long long numberOfConstraints(const ProblemInstance& instance);
+
+/*
+ * Covering rows of the problem, as the covering features see them
+ * (learning/MISBranchingFeatures.h): the closed neighbourhoods for the
+ * dominating set, the rows for the set cover, each sorted and without
+ * duplicates; none for the MIS.
+ */
+std::vector<std::vector<int>> coveringRows(const ProblemInstance& instance);
+
+// Objective coefficient of every variable, in absolute value: 1, except
+// for the set cover whose coefficients are the costs.
+std::vector<double> objectiveCoefficients(const ProblemInstance& instance);
 
 /*
  * Creates the problem in scip and stores the vertex variables in vars
  * (owned by the problem, not captured for the caller). Returns
- * SCIP_INVALIDDATA, without creating anything, if n is negative or an
- * edge endpoint is outside [0, n).
+ * SCIP_INVALIDDATA, without creating anything, if the instance is not
+ * valid.
  */
-SCIP_RETCODE buildGraphProblemModel(
+SCIP_RETCODE buildProblemModel(
     SCIP* scip,
-    GraphProblem problem,
-    const MISInstance& graph,
+    const ProblemInstance& instance,
     std::vector<SCIP_VAR*>& vars
 );

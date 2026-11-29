@@ -5,8 +5,8 @@
 #include <string>
 #include <vector>
 
-#include "problems/GraphProblem.hpp"
 #include "problems/MIS.hpp"
+#include "problems/Problem.hpp"
 #include "services/MISSolverLimits.hpp"
 
 /*
@@ -28,9 +28,6 @@ enum class MISBenchmarkSettings
 
 struct MISBenchmarkConfig
 {
-    // Problem posed on the graph of the instance.
-    GraphProblem problem = GraphProblem::MaximumIndependentSet;
-
     /*
      * Name of the branching rule to give the highest priority to:
      *
@@ -201,6 +198,14 @@ bool validateMISBenchmarkRule(
  * if the instance is invalid, the branching rule is unknown, the model
  * cannot be loaded or SCIP reports an error. Reaching the time limit is not a failure.
  */
+bool benchmarkProblem(
+    const ProblemInstance& instance,
+    const MISBenchmarkConfig& config,
+    MISBenchmarkResult& result,
+    std::string& errorMessage
+);
+
+// The maximum independent set of the graph.
 bool benchmarkMIS(
     const MISInstance& instance,
     const MISBenchmarkConfig& config,

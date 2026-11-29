@@ -6,6 +6,7 @@
 
 #include "io/InstanceMetadataIO.hpp"
 #include "io/MISInstanceIO.hpp"
+#include "io/SetCoverInstanceIO.hpp"
 
 bool loadMISInstance(
     const std::filesystem::path& instancePath,
@@ -77,4 +78,55 @@ bool loadMISInstance(
     errorMessage.clear();
 
     return true;
+}
+
+bool loadProblemInstance(
+    ProblemType type,
+    const std::filesystem::path& instancePath,
+    ProblemInstance& instance,
+    std::string& errorMessage
+)
+{
+    if (type != ProblemType::SetCover)
+    {
+        LoadedMISInstance loaded;
+
+        if (!loadMISInstance(instancePath, loaded, errorMessage))
+            return false;
+
+        instance = ProblemInstance::fromGraph(type, std::move(loaded.instance));
+        return true;
+    }
+
+    std::ifstream file(instancePath);
+
+    if (!file.is_open())
+    {
+        errorMessage = "Unable to open set cover instance file: "
+            + instancePath.string();
+        return false;
+    }
+
+    SetCoverInstance setCover;
+
+    if (!readSetCoverInstance(file, setCover, errorMessage))
+    {
+        errorMessage = "Invalid set cover instance file '"
+            + instancePath.string() + "': " + errorMessage;
+        return false;
+    }
+
+    instance = ProblemInstance::fromSetCover(std::move(setCover));
+    errorMessage.clear();
+    return true;
+}
+
+std::vector<std::filesystem::path> listProblemInstances(
+    ProblemType type,
+    const std::filesystem::path& directory
+)
+{
+    return type == ProblemType::SetCover
+        ? listSetCoverInstances(directory)
+        : listMISInstances(directory);
 }

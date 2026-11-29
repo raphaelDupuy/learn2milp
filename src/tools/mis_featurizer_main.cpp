@@ -4,6 +4,7 @@
 #include "tools/CommandLine.hpp"
 
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <ostream>
 #include <string>
@@ -20,11 +21,40 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "Turns the strong branching samples collected on one instance\n"
         << "into a training table with one row per branching candidate.\n\n"
         << "Options:\n"
-        << "  --instance     Path of the .mis instance\n"
+        << "  --instance     Path of the instance: .mis, or .scp for a\n"
+        << "                 set cover\n"
         << "  --samples-dir  Directory containing NAME.sb.nodes.csv,\n"
         << "                 NAME.sb.candidates.csv and NAME.sb.meta\n"
-        << "  --output-dir   Directory receiving NAME.sb.features.csv\n"
+        << "  --output-dir   Directory receiving NAME.sb.features.csv\n\n"
+        << "The problem is the one the collection metadata names (mis\n"
+        << "when it names none). The covering features are written for\n"
+        << "the dominating set and the set cover only.\n"
         << "  -h, --help     Show this help and exit\n";
+}
+
+// Problem named by the collection metadata (line problem "NAME"), or the
+// MIS for the collections that predate the field. False if it names an
+// unknown problem.
+bool readCollectedProblem(const std::filesystem::path& metadataPath, ProblemType& type)
+{
+    std::ifstream metadata(metadataPath);
+    std::string line;
+    const std::string prefix = "problem \"";
+
+    type = ProblemType::MaximumIndependentSet;
+
+    while (std::getline(metadata, line))
+    {
+        if (line.rfind(prefix, 0) == 0 && line.size() > prefix.size()
+            && line.back() == '"')
+        {
+            return parseProblemType(
+                line.substr(prefix.size(), line.size() - prefix.size() - 1),
+                type);
+        }
+    }
+
+    return true;
 }
 }
 
@@ -55,14 +85,6 @@ int main(int argc, char* argv[])
     }
 
     std::string errorMessage;
-    LoadedMISInstance loaded;
-
-    if (!loadMISInstance(instancePath, loaded, errorMessage))
-    {
-        std::cerr << errorMessage << '\n';
-        return 1;
-    }
-
     const std::string name =
         std::filesystem::path(instancePath).stem().string();
     const std::filesystem::path samplesPrefix =
@@ -77,6 +99,22 @@ int main(int argc, char* argv[])
     {
         std::cerr << "No complete collection found: "
                   << metadataPath.string() << " is missing.\n";
+        return 1;
+    }
+
+    ProblemType problem = ProblemType::MaximumIndependentSet;
+
+    if (!readCollectedProblem(metadataPath, problem))
+    {
+        std::cerr << "Unknown problem in " << metadataPath.string() << '\n';
+        return 1;
+    }
+
+    ProblemInstance loaded;
+
+    if (!loadProblemInstance(problem, instancePath, loaded, errorMessage))
+    {
+        std::cerr << errorMessage << '\n';
         return 1;
     }
 
@@ -96,8 +134,8 @@ int main(int argc, char* argv[])
 
     MISFeaturizationResult result;
 
-    if (!featurizeMISStrongBranchingSamples(
-            loaded.instance,
+    if (!featurizeStrongBranchingSamples(
+            loaded,
             samplesPrefix.string() + MIS_SB_NODES_SUFFIX,
             samplesPrefix.string() + MIS_SB_CANDIDATES_SUFFIX,
             outputPath,
@@ -111,6 +149,7 @@ int main(int argc, char* argv[])
     std::cout
         << "Computed branching features\n"
         << "  instance: " << name << '\n'
+        << "  problem: " << problemTypeName(problem) << '\n'
         << "  samples: " << result.numberOfSamples
         << " (" << result.numberOfUsableSamples << " usable)\n"
         << "  candidates: " << result.numberOfCandidates << '\n'

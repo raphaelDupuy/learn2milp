@@ -5,8 +5,8 @@
 #include <string>
 
 #include "io/MISStrongBranchingSampleIO.hpp"
-#include "problems/GraphProblem.hpp"
 #include "problems/MIS.hpp"
+#include "problems/Problem.hpp"
 #include "services/MISSolverLimits.hpp"
 
 /*
@@ -43,9 +43,6 @@ struct MISCollectionConfig
 {
     // Identifies the instance in the metadata file (e.g. its file name).
     std::string instanceName;
-
-    // Problem posed on the graph of the instance.
-    GraphProblem problem = GraphProblem::MaximumIndependentSet;
 
     // Limits on the solving process. A run stopped by a limit still
     // produces a valid, but truncated, dataset.
@@ -93,6 +90,15 @@ struct MISCollectionResult
  * Existing output files are never overwritten. On failure, no output
  * file is left behind and errorMessage describes the problem.
  */
+bool collectStrongBranchingSamples(
+    const ProblemInstance& instance,
+    const MISCollectionConfig& config,
+    const std::filesystem::path& outputPrefix,
+    MISCollectionResult& result,
+    std::string& errorMessage
+);
+
+// The maximum independent set of the graph.
 bool collectMISStrongBranchingSamples(
     const MISInstance& instance,
     const MISCollectionConfig& config,

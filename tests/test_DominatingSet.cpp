@@ -1,6 +1,6 @@
 #include "generators/ErdosRenyiGenerator.hpp"
 #include "learning/MISBranchingFeatures.h"
-#include "problems/GraphProblem.hpp"
+#include "problems/Problem.hpp"
 #include "services/MISBenchmarkService.hpp"
 #include "services/MISCollectionService.hpp"
 
@@ -99,7 +99,7 @@ int bruteForceDomination(const MISInstance& graph)
 }
 
 // Optimum found by SCIP on the model, or -1 on failure.
-double solveModel(GraphProblem problem, const MISInstance& graph)
+double solveModel(ProblemType problem, const MISInstance& graph)
 {
     SCIP* scip = nullptr;
 
@@ -111,7 +111,7 @@ double solveModel(GraphProblem problem, const MISInstance& graph)
 
     if (SCIPincludeDefaultPlugins(scip) == SCIP_OKAY
         && SCIPsetIntParam(scip, "display/verblevel", 0) == SCIP_OKAY
-        && buildGraphProblemModel(scip, problem, graph, vars) == SCIP_OKAY
+        && buildProblemModel(scip, ProblemInstance::fromGraph(problem, graph), vars) == SCIP_OKAY
         && SCIPsolve(scip) == SCIP_OKAY
         && SCIPgetStatus(scip) == SCIP_STATUS_OPTIMAL)
     {
@@ -124,18 +124,18 @@ double solveModel(GraphProblem problem, const MISInstance& graph)
 
 void testNames()
 {
-    GraphProblem problem = GraphProblem::MaximumIndependentSet;
+    ProblemType problem = ProblemType::MaximumIndependentSet;
 
-    check(parseGraphProblem("dominating", problem)
-              && problem == GraphProblem::MinimumDominatingSet,
+    check(parseProblemType("dominating", problem)
+              && problem == ProblemType::MinimumDominatingSet,
           "dominating is parsed");
-    check(parseGraphProblem("mis", problem)
-              && problem == GraphProblem::MaximumIndependentSet,
+    check(parseProblemType("mis", problem)
+              && problem == ProblemType::MaximumIndependentSet,
           "mis is parsed");
-    check(!parseGraphProblem("vertex_cover", problem)
-              && problem == GraphProblem::MaximumIndependentSet,
+    check(!parseProblemType("vertex_cover", problem)
+              && problem == ProblemType::MaximumIndependentSet,
           "an unknown problem is refused");
-    check(std::string(graphProblemName(GraphProblem::MinimumDominatingSet))
+    check(std::string(problemTypeName(ProblemType::MinimumDominatingSet))
               == "dominating",
           "name of the dominating set problem");
 }
@@ -153,7 +153,7 @@ void testAgainstEnumeration()
 
             const int optimum = bruteForceDomination(graph);
             const double solved =
-                solveModel(GraphProblem::MinimumDominatingSet, graph);
+                solveModel(ProblemType::MinimumDominatingSet, graph);
 
             check(std::fabs(solved - optimum) < 1e-6,
                   "G(12, " + std::to_string(p) + ") seed " + std::to_string(seed)
@@ -164,7 +164,7 @@ void testAgainstEnumeration()
     }
 
     // Without edges, every vertex dominates only itself.
-    check(std::fabs(solveModel(GraphProblem::MinimumDominatingSet,
+    check(std::fabs(solveModel(ProblemType::MinimumDominatingSet,
                                MISInstance{5, {}}) - 5.0) < 1e-6,
           "a graph without edges needs every vertex");
 }
@@ -176,8 +176,11 @@ void testInvalidGraph()
     SCIPincludeDefaultPlugins(scip);
 
     std::vector<SCIP_VAR*> vars;
-    check(buildGraphProblemModel(scip, GraphProblem::MinimumDominatingSet,
-                                 MISInstance{3, {{0, 3}}}, vars)
+    check(buildProblemModel(scip,
+                            ProblemInstance::fromGraph(
+                                ProblemType::MinimumDominatingSet,
+                                MISInstance{3, {{0, 3}}}),
+                            vars)
               == SCIP_INVALIDDATA
               && vars.empty(),
           "an edge outside the graph is refused");
@@ -195,13 +198,14 @@ void testBenchmark(const std::filesystem::path& workDir)
                            const std::filesystem::path& model = {})
     {
         MISBenchmarkConfig config;
-        config.problem = GraphProblem::MinimumDominatingSet;
         config.branchingRule = rule;
         config.startSolution = start;
         config.learnedModelPath = model;
 
         std::string error;
-        const bool ok = benchmarkMIS(graph, config, result, error);
+        const bool ok = benchmarkProblem(
+            ProblemInstance::fromGraph(ProblemType::MinimumDominatingSet, graph),
+            config, result, error);
 
         if (!ok)
             std::cerr << "  " << rule << ": " << error << '\n';
@@ -266,12 +270,12 @@ void testCollection(const std::filesystem::path& workDir)
 
     MISCollectionConfig config;
     config.instanceName = "dominating.mis";
-    config.problem = GraphProblem::MinimumDominatingSet;
 
     MISCollectionResult result;
     std::string error;
-    const bool ok = collectMISStrongBranchingSamples(
-        graph, config, workDir / "dominating", result, error);
+    const bool ok = collectStrongBranchingSamples(
+        ProblemInstance::fromGraph(ProblemType::MinimumDominatingSet, graph),
+        config, workDir / "dominating", result, error);
 
     std::ifstream metadata(result.metadataPath);
     std::string line;

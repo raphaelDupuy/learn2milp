@@ -212,6 +212,13 @@ int MISevaluateBranchingModelOnNode(
     double* scores
 );
 
+/*
+ * Number of leading features a model reads: one more than the largest
+ * feature column it uses (every computed feature when feature_indices is
+ * NULL). The features beyond it need not be computed.
+ */
+int MISbranchingModelFeaturePrefix(const MISBranchingModel* model);
+
 #ifdef __cplusplus
 }
 #endif

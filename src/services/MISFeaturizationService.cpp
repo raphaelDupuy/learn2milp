@@ -178,14 +178,17 @@ std::ifstream openInput(const std::filesystem::path& path)
 
 } // namespace
 
-std::string misFeatureTableHeader()
+std::string misFeatureTableHeader(bool coveringFeatures)
 {
     std::string header =
         "sample_index,candidate_position,vertex_id,"
         "node_cutoff,expert_selection_valid,evaluated,"
         "score,expert_rank,expert_selected";
 
-    for (int f = 0; f < MIS_BRANCHING_FEATURE_COUNT; ++f)
+    const int written = coveringFeatures
+        ? MIS_BRANCHING_FEATURE_COUNT : MIS_BRANCHING_GRAPH_FEATURE_COUNT;
+
+    for (int f = 0; f < written; ++f)
     {
         header += ',';
         header += MISbranchingFeatureName(f);
@@ -203,6 +206,22 @@ bool featurizeMISStrongBranchingSamples(
     std::string& errorMessage
 )
 {
+    return featurizeStrongBranchingSamples(
+        ProblemInstance::fromGraph(ProblemType::MaximumIndependentSet, instance),
+        nodesPath, candidatesPath, outputPath, result, errorMessage);
+}
+
+bool featurizeStrongBranchingSamples(
+    const ProblemInstance& problem,
+    const std::filesystem::path& nodesPath,
+    const std::filesystem::path& candidatesPath,
+    const std::filesystem::path& outputPath,
+    MISFeaturizationResult& result,
+    std::string& errorMessage
+)
+{
+    const MISInstance& instance = problem.graph;
+
     try
     {
         if (outputPath.empty())
@@ -212,10 +231,12 @@ bool featurizeMISStrongBranchingSamples(
 
         std::string instanceError;
 
-        if (!validateMISInstance(instance, instanceError))
+        if (!validateProblemInstance(problem, instanceError))
         {
             throw std::invalid_argument(
-                "Invalid MIS instance: " + instanceError
+                std::string(problem.type == ProblemType::MaximumIndependentSet
+                    ? "Invalid MIS instance: " : "Invalid instance: ")
+                + instanceError
             );
         }
 
@@ -286,8 +307,11 @@ bool featurizeMISStrongBranchingSamples(
         const std::string evaluatedName =
             misStrongBranchingEvaluationStatusName(MIS_SB_EVALUATED);
 
-        const MISAdjacency adjacency = buildMISAdjacency(instance);
+        const MISAdjacency adjacency = buildProblemAdjacency(problem);
         const MISFeatureGraph graph = adjacency.view();
+        const bool covering = adjacency.numberOfRows > 0;
+        const int writtenFeatures = covering
+            ? MIS_BRANCHING_FEATURE_COUNT : MIS_BRANCHING_GRAPH_FEATURE_COUNT;
 
         // From here on, the output file is removed on failure.
         OutputCleanup cleanup(temporaryPath);
@@ -300,7 +324,7 @@ bool featurizeMISStrongBranchingSamples(
             );
         }
 
-        output << misFeatureTableHeader() << '\n';
+        output << misFeatureTableHeader(covering) << '\n';
 
         MISFeaturizationResult counted;
 
@@ -475,7 +499,7 @@ bool featurizeMISStrongBranchingSamples(
             {
                 rows += labels[c];
 
-                for (int f = 0; f < MIS_BRANCHING_FEATURE_COUNT; ++f)
+                for (int f = 0; f < writtenFeatures; ++f)
                 {
                     rows += ',';
                     appendDouble(

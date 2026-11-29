@@ -179,11 +179,12 @@ int selectWithPolicy(
         sample->primal_bound,
         sample->primal_bound_valid);
 
-    if (MIScomputeBranchingFeatures(
+    if (MIScomputeBranchingFeaturePrefix(
             &policy.graph,
             &node,
             policy.featureWork.data(),
-            policy.features.data()) != 0)
+            policy.features.data(),
+            MISbranchingModelFeaturePrefix(policy.model)) != 0)
     {
         return invalid;
     }
@@ -292,6 +293,21 @@ bool collectMISStrongBranchingSamples(
     std::string& errorMessage
 )
 {
+    return collectStrongBranchingSamples(
+        ProblemInstance::fromGraph(ProblemType::MaximumIndependentSet, instance),
+        config, outputPrefix, result, errorMessage);
+}
+
+bool collectStrongBranchingSamples(
+    const ProblemInstance& problem,
+    const MISCollectionConfig& config,
+    const std::filesystem::path& outputPrefix,
+    MISCollectionResult& result,
+    std::string& errorMessage
+)
+{
+    const MISInstance& instance = problem.graph;
+
     try
     {
         // Validate the request before touching the file system.
@@ -335,10 +351,12 @@ bool collectMISStrongBranchingSamples(
 
         std::string instanceError;
 
-        if (!validateMISInstance(instance, instanceError))
+        if (!validateProblemInstance(problem, instanceError))
         {
             throw std::invalid_argument(
-                "Invalid MIS instance: " + instanceError
+                std::string(problem.type == ProblemType::MaximumIndependentSet
+                    ? "Invalid MIS instance: " : "Invalid instance: ")
+                + instanceError
             );
         }
 
@@ -416,7 +434,7 @@ bool collectMISStrongBranchingSamples(
 
         std::vector<SCIP_VAR*> vars;
         require(
-            buildGraphProblemModel(scip, config.problem, instance, vars),
+            buildProblemModel(scip, problem, vars),
             "build the model"
         );
 
@@ -469,7 +487,7 @@ bool collectMISStrongBranchingSamples(
             {
                 const std::size_t n = vars.size();
 
-                adjacency = buildMISAdjacency(instance);
+                adjacency = buildProblemAdjacency(problem);
                 policy.graph = adjacency.view();
                 policy.model = &model.view();
                 policy.vertices.resize(n);
@@ -545,9 +563,17 @@ bool collectMISStrongBranchingSamples(
                 << "MIS_SB_DATASET 2\n"
                 << "instance_name "
                 << std::quoted(config.instanceName) << '\n'
-                << "problem \"" << graphProblemName(config.problem) << "\"\n"
+                << "problem \"" << problemTypeName(problem.type) << "\"\n"
                 << "number_of_vertices " << instance.n << '\n'
-                << "number_of_edges " << instance.edges.size() << '\n'
+                << "number_of_edges " << instance.edges.size() << '\n';
+
+            if (problem.type == ProblemType::SetCover)
+            {
+                metadataFile << "number_of_rows "
+                             << problem.setCover.rows.size() << '\n';
+            }
+
+            metadataFile
                 << "scip_version \""
                 << SCIPmajorVersion() << '.'
                 << SCIPminorVersion() << '.'

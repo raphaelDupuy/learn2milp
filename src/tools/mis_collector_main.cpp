@@ -18,12 +18,13 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << " --instance PATH --output-dir DIR"
         << " [--time-limit SECONDS] [--node-limit N] [--scip-seed S]"
         << " [--policy-model PATH]\n"
-        << "  [--problem mis|dominating]\n\n"
+        << "  [--problem mis|dominating|setcover]\n\n"
         << "Solves one instance with full strong branching and records\n"
         << "one sample per branching decision.\n\n"
         << "Options:\n"
-        << "  --instance    Path of the .mis instance"
-        << " (its .meta file must sit next to it)\n"
+        << "  --instance    Path of the .mis instance (its .meta file\n"
+        << "                must sit next to it), or of the .scp instance\n"
+        << "                of a set cover\n"
         << "  --output-dir  Directory receiving NAME.sb.nodes.csv,\n"
         << "                NAME.sb.candidates.csv and NAME.sb.meta\n"
         << "  --time-limit  Solving time limit in seconds (default "
@@ -31,9 +32,9 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "  --node-limit  Maximum number of explored nodes"
         << " (default: none)\n"
         << "  --scip-seed   SCIP random seed shift (default 0)\n"
-        << "  --problem     Problem posed on the graph: mis, maximum\n"
-        << "                independent set (default), or dominating,\n"
-        << "                minimum dominating set\n"
+        << "  --problem     Problem to solve: mis, maximum independent set\n"
+        << "                of the graph (default), dominating, minimum\n"
+        << "                dominating set of the graph, or setcover\n"
         << "  --policy-model  Branching model file: the search follows\n"
         << "                this model instead of the expert, and strong\n"
         << "                branching still labels every visited node\n"
@@ -52,6 +53,7 @@ int main(int argc, char* argv[])
     std::string instancePath;
     std::string outputDirectory;
     MISCollectionConfig config;
+    ProblemType problem = ProblemType::MaximumIndependentSet;
 
     try
     {
@@ -67,8 +69,7 @@ int main(int argc, char* argv[])
             "--node-limit", parsePositiveInteger, config.nodeLimit);
         config.scipSeed = options.get(
             "--scip-seed", parseSCIPSeed, config.scipSeed);
-        config.problem = options.get(
-            "--problem", parseGraphProblem, config.problem);
+        problem = options.get("--problem", parseProblemType, problem);
 
         if (options.has("--policy-model"))
             config.policyModelPath = options.text("--policy-model");
@@ -79,9 +80,9 @@ int main(int argc, char* argv[])
     }
 
     std::string errorMessage;
-    LoadedMISInstance loaded;
+    ProblemInstance loaded;
 
-    if (!loadMISInstance(instancePath, loaded, errorMessage))
+    if (!loadProblemInstance(problem, instancePath, loaded, errorMessage))
     {
         std::cerr << errorMessage << '\n';
         return 1;
@@ -106,8 +107,8 @@ int main(int argc, char* argv[])
 
     MISCollectionResult result;
 
-    if (!collectMISStrongBranchingSamples(
-            loaded.instance,
+    if (!collectStrongBranchingSamples(
+            loaded,
             config,
             outputPrefix,
             result,
@@ -120,7 +121,7 @@ int main(int argc, char* argv[])
     std::cout
         << "Collected strong branching samples\n"
         << "  instance: " << config.instanceName << '\n'
-        << "  problem: " << graphProblemName(config.problem) << '\n'
+        << "  problem: " << problemTypeName(problem) << '\n'
         << "  status: " << result.status
         << (result.complete ? "" : " (truncated search tree)") << '\n'
         << "  explored nodes: " << result.exploredNodes << '\n'

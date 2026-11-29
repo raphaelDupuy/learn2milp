@@ -491,6 +491,18 @@ bool benchmarkMIS(
     std::string& errorMessage
 )
 {
+    return benchmarkProblem(
+        ProblemInstance::fromGraph(ProblemType::MaximumIndependentSet, instance),
+        config, result, errorMessage);
+}
+
+bool benchmarkProblem(
+    const ProblemInstance& problem,
+    const MISBenchmarkConfig& config,
+    MISBenchmarkResult& result,
+    std::string& errorMessage
+)
+{
     try
     {
         if (!std::isfinite(config.timeLimitSeconds)
@@ -510,10 +522,12 @@ bool benchmarkMIS(
 
         std::string instanceError;
 
-        if (!validateMISInstance(instance, instanceError))
+        if (!validateProblemInstance(problem, instanceError))
         {
             throw std::invalid_argument(
-                "Invalid MIS instance: " + instanceError
+                std::string(problem.type == ProblemType::MaximumIndependentSet
+                    ? "Invalid MIS instance: " : "Invalid instance: ")
+                + instanceError
             );
         }
 
@@ -573,7 +587,7 @@ bool benchmarkMIS(
                 throw std::invalid_argument(modelError);
             }
 
-            adjacency = buildMISAdjacency(instance);
+            adjacency = buildProblemAdjacency(problem);
             graph = adjacency.view();
         }
 
@@ -604,7 +618,7 @@ bool benchmarkMIS(
 
         std::vector<SCIP_VAR*> vars;
         require(
-            buildGraphProblemModel(scip, config.problem, instance, vars),
+            buildProblemModel(scip, problem, vars),
             "build the model"
         );
 

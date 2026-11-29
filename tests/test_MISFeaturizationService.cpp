@@ -66,7 +66,7 @@ struct OnlineCandidate
 
 struct OnlineRecorder
 {
-    MISFeatureGraph graph;
+    MISFeatureGraph graph{};
     MISStrongBranchingSampleWriter* writer = nullptr;
     std::vector<OnlineCandidate> candidates;
     long long samples = 0;
@@ -138,7 +138,8 @@ void recordOnline(
             candidates[c].expert_selected,
             std::vector<double>(
                 features.begin() + c * MIS_BRANCHING_FEATURE_COUNT,
-                features.begin() + (c + 1) * MIS_BRANCHING_FEATURE_COUNT)});
+                features.begin() + c * MIS_BRANCHING_FEATURE_COUNT
+                    + MIS_BRANCHING_GRAPH_FEATURE_COUNT)});
     }
 
     ++recorder.samples;
@@ -259,7 +260,7 @@ std::string compareWithOnline(
             || real != online.score)
             return where + "score differs";
 
-        for (int f = 0; f < MIS_BRANCHING_FEATURE_COUNT; ++f)
+        for (int f = 0; f < MIS_BRANCHING_GRAPH_FEATURE_COUNT; ++f)
         {
             // Exact comparison: the table must read back to the very
             // doubles computed online.

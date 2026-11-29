@@ -5,12 +5,19 @@
 
 MISFeatureGraph MISAdjacency::view() const
 {
-    MISFeatureGraph graph;
+    MISFeatureGraph graph{};
 
     graph.number_of_vertices = numberOfVertices;
     graph.adjacency_offsets = offsets.data();
     graph.adjacency = neighbours.data();
     graph.adjacency_matrix = matrix.empty() ? nullptr : matrix.data();
+
+    graph.number_of_rows = numberOfRows;
+    graph.row_offsets = numberOfRows > 0 ? rowOffsets.data() : nullptr;
+    graph.row_vertices = numberOfRows > 0 ? rowVertices.data() : nullptr;
+    graph.vertex_row_offsets = numberOfRows > 0 ? vertexRowOffsets.data() : nullptr;
+    graph.vertex_rows = numberOfRows > 0 ? vertexRows.data() : nullptr;
+    graph.objective = numberOfRows > 0 ? objective.data() : nullptr;
 
     return graph;
 }

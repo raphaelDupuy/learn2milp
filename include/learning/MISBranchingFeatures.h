@@ -16,9 +16,10 @@ extern "C" {
  * with the feature set it was trained on, identified by
  * MIS_BRANCHING_FEATURE_SET_VERSION and by the feature names.
  *
- * Inputs are limited to what a collected sample contains: the graph, the
- * state of every vertex, the depth of the node, its distance to the
- * incumbent, and the LP value and search history of each candidate. Notation for a candidate vertex v with LP value x:
+ * Inputs are limited to what a collected sample contains: the graph and
+ * its covering rows, the state of every vertex, the depth of the node,
+ * its distance to the incumbent, and the LP value and search history of
+ * each candidate. Notation for a candidate vertex v with LP value x:
  *
  *   N     neighbours of v in the graph
  *   free  vertices not fixed by the local bounds
@@ -98,14 +99,92 @@ extern "C" {
  *                                       there is no incumbent)
  *   43 has_incumbent                    1 if an incumbent exists, else 0
  *
+ * Covering features, for problems whose constraints are covering rows
+ * (sum of x_u over the vertices u of the row >= 1): the dominating set,
+ * whose rows are the closed neighbourhoods, and the set cover, whose
+ * vertices are the columns. They are 0 when the graph has no rows (the
+ * MIS). Notation for the candidate v:
+ *
+ *   c_v    objective coefficient of v
+ *   R      rows containing v
+ *   open   rows of R without a vertex fixed to 1
+ *   a_r    LP activity of row r: sum of x_u over its vertices
+ *
+ *   44 objective                        c_v / largest c_u over all vertices
+ *   45 objective_relative               c_v / largest c_u among candidates
+ *   46 objective_rank                   share of the candidates with a
+ *                                       smaller c_v
+ *   47 rows                             |R|
+ *   48 open_rows                        |open|
+ *   49 tight_rows                       rows r of open with a_r <= 1
+ *                                       (within the tight tolerance)
+ *   50 open_row_free_min                smallest number of free vertices
+ *                                       in a row of open (0 if open is
+ *                                       empty)
+ *   51 open_row_free_mean               mean of the same over open
+ *   52 open_row_share_max               largest x / a_r over open
+ *                                       (0 if open is empty)
+ *   53 open_row_share_mean              mean of x / a_r over open
+ *   54 open_row_fractional_mean         mean number of candidates in the
+ *                                       rows of open
+ *   55 down_deficit                     sum over open of
+ *                                       max(0, 1 - (a_r - x)): coverage
+ *                                       lost at first order when x is set
+ *                                       to 0
+ *   56 down_deficit_rank                share of the candidates with a
+ *                                       smaller down_deficit
+ *   57 cost_per_open_row_rank           share of the candidates with a
+ *                                       smaller objective / max(1,
+ *                                       |open|), the ratio of the greedy
+ *                                       set cover heuristic
+ *
+ * First-order estimates of the two children of the candidate, from the
+ * covering rows (0 without them). C is the largest c_u over all
+ * vertices; a free vertex can grow when its LP value is below 1; for a
+ * row r of open, d_r = max(0, 1 - (a_r - x)) is the coverage it loses
+ * when x is set to 0, and alt_r the cost of its cheapest free vertex
+ * other than v that can grow (2 C when there is none). A vertex u is
+ * made useless by v when it is free, x_u > 0 and every open row of u is
+ * a row of v.
+ *
+ *   58 down_replacement_cost            sum over open of d_r alt_r / C
+ *   59 down_net_change                  (sum of d_r alt_r - c_v x) / C:
+ *                                       change of the objective when x is
+ *                                       set to 0 and the lost coverage
+ *                                       bought back
+ *   60 down_dearest_row                 largest alt_r / c_v over the rows
+ *                                       of open with d_r > 0 (0 if none)
+ *   61 up_freed_cost                    sum of c_u x_u over the vertices
+ *                                       made useless by v, / C
+ *   62 up_net_change                    (c_v (1 - x) - sum of c_u x_u
+ *                                       over them) / C: change of the
+ *                                       objective when x is set to 1
+ *   63 estimated_score                  max(down_net_change, e) *
+ *                                       max(up_net_change, e), e = 1e-6,
+ *                                       in the form of the strong
+ *                                       branching score
+ *   64 estimated_score_rank             share of the candidates with a
+ *                                       smaller estimated_score
+ *   65 lp_cost_share                    c_v x / sum of c_u x_u over all
+ *                                       vertices (0 if the sum is 0)
+ *   66 dominated                        1 if a free vertex u != v with
+ *                                       c_u < c_v, or c_u = c_v and
+ *                                       u < v, is in every row of open
+ *                                       (1 when open is empty), else 0
+ *
  * Features 15 to 17, 42 and 43 are the same for every candidate of a
- * node. Features 0 to 17 are feature set version 1 and 18 to 29 version
- * 2: their definition must not change, since models may use any subset
- * of the features.
+ * node. Features 0 to 17 are feature set version 1, 18 to 29 version 2,
+ * 30 to 43 version 3, 44 to 57 version 4 and 58 to 66 version 5: their
+ * definition must not change, since models may use any subset of the
+ * features.
  */
 
-#define MIS_BRANCHING_FEATURE_SET_VERSION 3
-#define MIS_BRANCHING_FEATURE_COUNT 44
+#define MIS_BRANCHING_FEATURE_SET_VERSION 5
+#define MIS_BRANCHING_FEATURE_COUNT 67
+
+/* Features computed from the graph alone: the first ones. The covering
+ * features follow them. */
+#define MIS_BRANCHING_GRAPH_FEATURE_COUNT 44
 
 /* Smallest pseudo-cost gain used in pseudocost_score. */
 #define MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON 1e-6
@@ -130,6 +209,21 @@ typedef struct
     const int* adjacency_offsets; /* number_of_vertices + 1 entries */
     const int* adjacency;
     const unsigned char* adjacency_matrix;
+
+    /*
+     * Covering rows, optional (number_of_rows = 0 for none): the vertices
+     * of row r are row_vertices[row_offsets[r]] ...
+     * row_vertices[row_offsets[r + 1] - 1], and the rows of vertex v are
+     * vertex_rows[vertex_row_offsets[v]] ...
+     * vertex_rows[vertex_row_offsets[v + 1] - 1], both without
+     * duplicates. objective has one coefficient per vertex, all positive.
+     */
+    int number_of_rows;
+    const int* row_offsets;        /* number_of_rows + 1 entries */
+    const int* row_vertices;
+    const int* vertex_row_offsets; /* number_of_vertices + 1 entries */
+    const int* vertex_rows;
+    const double* objective;
 } MISFeatureGraph;
 
 #define MIS_ADJACENCY_MATRIX_ROW_BYTES(n) (((n) + 7) / 8)
@@ -183,13 +277,30 @@ int MISbranchingFeatureWorkSize(int number_of_vertices);
  *   order of node->candidate_vertices.
  *
  * Returns 0 on success, and a non-zero value, without a usable result,
- * if the inputs are inconsistent.
+ * if the inputs are inconsistent or, with covering rows, if memory runs
+ * out.
  */
 int MIScomputeBranchingFeatures(
     const MISFeatureGraph* graph,
     const MISBranchingNode* node,
     double* work,
     double* features
+);
+
+/*
+ * The same, computing at least the first count features: the blocks of
+ * features that all lie at or beyond count (the covering features, 44 to
+ * 57, and the estimates of the children, 58 to 66) are skipped and left at
+ * 0. The features below count are those MIScomputeBranchingFeatures()
+ * computes, bit for bit. A model only needs MISbranchingModelFeaturePrefix()
+ * of them.
+ */
+int MIScomputeBranchingFeaturePrefix(
+    const MISFeatureGraph* graph,
+    const MISBranchingNode* node,
+    double* work,
+    double* features,
+    int count
 );
 
 #ifdef __cplusplus
