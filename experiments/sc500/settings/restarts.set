@@ -1,0 +1,3 @@
+# SCIP restarts, at the root and in the tree, as in SCIP default (the study
+# settings turn them off with presolving/maxrestarts = 0).
+presolving/maxrestarts = -1

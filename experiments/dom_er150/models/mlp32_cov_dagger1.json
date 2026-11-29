@@ -1,0 +1,297 @@
+{
+  "arguments": {
+    "train": [
+      "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5/train",
+      "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5_dagger1/train"
+    ],
+    "valid": [
+      "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5/valid",
+      "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5_dagger1/valid"
+    ],
+    "output": "/home/dupuy/projects/learn2milp/experiments/dom_er150/models/mlp32_cov_dagger1.model",
+    "features": [
+      "lp_value",
+      "fractionality",
+      "degree",
+      "free_degree",
+      "fractional_degree",
+      "neighbour_lp_sum",
+      "neighbour_lp_max",
+      "tight_edges",
+      "up_mass_change",
+      "neighbour_fractional_degree_sum",
+      "fractional_triangles",
+      "lp_value_times_neighbour_sum",
+      "lp_value_relative",
+      "neighbour_lp_sum_relative",
+      "fractional_degree_relative",
+      "node_depth",
+      "candidate_fraction",
+      "fixed_fraction",
+      "two_hop_lp_sum",
+      "neighbour_lp_min",
+      "down_room",
+      "blocked_neighbours",
+      "clique_weight",
+      "clique_size",
+      "tight_cliques",
+      "clique_weight_mean",
+      "clique_weight_min",
+      "lp_value_rank",
+      "neighbour_lp_sum_rank",
+      "up_mass_change_rank",
+      "pseudocost_down",
+      "pseudocost_up",
+      "pseudocost_count_down",
+      "pseudocost_count_up",
+      "pseudocost_score",
+      "pseudocost_score_relative",
+      "pseudocost_score_rank",
+      "inferences_down",
+      "inferences_up",
+      "cutoffs_down",
+      "cutoffs_up",
+      "conflict_score_relative",
+      "objective_gap",
+      "has_incumbent",
+      "objective",
+      "objective_relative",
+      "objective_rank",
+      "rows",
+      "open_rows",
+      "tight_rows",
+      "open_row_free_min",
+      "open_row_free_mean",
+      "open_row_share_max",
+      "open_row_share_mean",
+      "open_row_fractional_mean",
+      "down_deficit",
+      "down_deficit_rank",
+      "cost_per_open_row_rank"
+    ],
+    "hidden": [
+      32,
+      32
+    ],
+    "graph_layers": 0,
+    "bipartite_rounds": 0,
+    "instances": "data/instances",
+    "epochs": 20,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "seed": 0,
+    "smoothing": 0.0,
+    "lookback_weight": 0.0,
+    "device": "cpu"
+  },
+  "train_samples": 58712,
+  "valid_samples": 21944,
+  "references": {
+    "random": {
+      "accuracy": 0.017362376959533358,
+      "top5": 0.0920524972657674,
+      "score_ratio": 0.23531173169612885,
+      "mean_rank": 28.954794021144732
+    },
+    "largest fractionality": {
+      "accuracy": 0.09469558877141815,
+      "top5": 0.45588771418155305,
+      "score_ratio": 0.5483468770980835,
+      "mean_rank": 9.687203791469194
+    },
+    "largest neighbour_lp_sum": {
+      "accuracy": 0.012987604812249361,
+      "top5": 0.07924717462632154,
+      "score_ratio": 0.20853568613529205,
+      "mean_rank": 31.083485235144003
+    },
+    "largest fractional_degree": {
+      "accuracy": 0.022511848341232227,
+      "top5": 0.14842325920524974,
+      "score_ratio": 0.2558680772781372,
+      "mean_rank": 27.593829748450602
+    }
+  },
+  "history": [
+    {
+      "accuracy": 0.24703791469194314,
+      "top5": 0.6905304411228582,
+      "score_ratio": 0.7394106388092041,
+      "mean_rank": 4.087085308056872,
+      "epoch": 1,
+      "train_loss": 2.6651597234172644
+    },
+    {
+      "accuracy": 0.2512304046664236,
+      "top5": 0.6960900473933649,
+      "score_ratio": 0.7428056597709656,
+      "mean_rank": 4.036547575647102,
+      "epoch": 2,
+      "train_loss": 2.3859138725271407
+    },
+    {
+      "accuracy": 0.25223295661684286,
+      "top5": 0.6965913233685745,
+      "score_ratio": 0.7447125911712646,
+      "mean_rank": 3.97657674079475,
+      "epoch": 3,
+      "train_loss": 2.370121129381996
+    },
+    {
+      "accuracy": 0.25355450236966826,
+      "top5": 0.6977761574917973,
+      "score_ratio": 0.7454295754432678,
+      "mean_rank": 3.97238425082027,
+      "epoch": 4,
+      "train_loss": 2.3633227372367664
+    },
+    {
+      "accuracy": 0.2546026248632884,
+      "top5": 0.7024699234414874,
+      "score_ratio": 0.7454923391342163,
+      "mean_rank": 3.974708348523514,
+      "epoch": 5,
+      "train_loss": 2.3567659940653334
+    },
+    {
+      "accuracy": 0.254739336492891,
+      "top5": 0.7013762304046665,
+      "score_ratio": 0.7459961175918579,
+      "mean_rank": 3.958940940576012,
+      "epoch": 6,
+      "train_loss": 2.3534131912302136
+    },
+    {
+      "accuracy": 0.254010207801677,
+      "top5": 0.7023332118118848,
+      "score_ratio": 0.745766818523407,
+      "mean_rank": 3.967599343784178,
+      "epoch": 7,
+      "train_loss": 2.3491613925973343
+    },
+    {
+      "accuracy": 0.256562158220926,
+      "top5": 0.704794021144732,
+      "score_ratio": 0.747700035572052,
+      "mean_rank": 3.9207983959168793,
+      "epoch": 8,
+      "train_loss": 2.3460657461119343
+    },
+    {
+      "accuracy": 0.2545114837768866,
+      "top5": 0.7042016040831207,
+      "score_ratio": 0.74712735414505,
+      "mean_rank": 3.924170616113744,
+      "epoch": 9,
+      "train_loss": 2.3435289280537055
+    },
+    {
+      "accuracy": 0.25669886985052864,
+      "top5": 0.7037458986511119,
+      "score_ratio": 0.7472628951072693,
+      "mean_rank": 3.939163324826832,
+      "epoch": 10,
+      "train_loss": 2.340785673714282
+    },
+    {
+      "accuracy": 0.25610645278891725,
+      "top5": 0.7037914691943128,
+      "score_ratio": 0.7475016117095947,
+      "mean_rank": 3.920935107546482,
+      "epoch": 11,
+      "train_loss": 2.3387818499244286
+    },
+    {
+      "accuracy": 0.2568811520233321,
+      "top5": 0.7021965001822822,
+      "score_ratio": 0.7479324340820312,
+      "mean_rank": 3.9062158220925993,
+      "epoch": 12,
+      "train_loss": 2.3372934464944417
+    },
+    {
+      "accuracy": 0.2552861830113015,
+      "top5": 0.7034269048487058,
+      "score_ratio": 0.7480515241622925,
+      "mean_rank": 3.9091323368574553,
+      "epoch": 13,
+      "train_loss": 2.3355388680016382
+    },
+    {
+      "accuracy": 0.25742799854174264,
+      "top5": 0.7043838862559242,
+      "score_ratio": 0.748462975025177,
+      "mean_rank": 3.9125956981407217,
+      "epoch": 14,
+      "train_loss": 2.3338318371386175
+    },
+    {
+      "accuracy": 0.2573824279985417,
+      "top5": 0.7059788552679548,
+      "score_ratio": 0.7487033605575562,
+      "mean_rank": 3.900884068538097,
+      "epoch": 15,
+      "train_loss": 2.332440779147088
+    },
+    {
+      "accuracy": 0.25574188844331025,
+      "top5": 0.7047484506015311,
+      "score_ratio": 0.7473032474517822,
+      "mean_rank": 3.930277068902661,
+      "epoch": 16,
+      "train_loss": 2.331345231352101
+    },
+    {
+      "accuracy": 0.2561520233321181,
+      "top5": 0.7059332847247539,
+      "score_ratio": 0.7478371858596802,
+      "mean_rank": 3.9170616113744074,
+      "epoch": 17,
+      "train_loss": 2.3297546899096164
+    },
+    {
+      "accuracy": 0.2561520233321181,
+      "top5": 0.7024699234414874,
+      "score_ratio": 0.7478221654891968,
+      "mean_rank": 3.9210718191760847,
+      "epoch": 18,
+      "train_loss": 2.3288421804012533
+    },
+    {
+      "accuracy": 0.25733685745534085,
+      "top5": 0.7057965730951513,
+      "score_ratio": 0.7483478784561157,
+      "mean_rank": 3.920935107546482,
+      "epoch": 19,
+      "train_loss": 2.32772357598006
+    },
+    {
+      "accuracy": 0.2575191396281444,
+      "top5": 0.705568720379147,
+      "score_ratio": 0.7489346861839294,
+      "mean_rank": 3.90311702515494,
+      "epoch": 20,
+      "train_loss": 2.3265564834767813
+    }
+  ],
+  "exported": {
+    "accuracy": 0.2575191396281444,
+    "top5": 0.705568720379147,
+    "score_ratio": 0.7489346861839294,
+    "mean_rank": 3.90311702515494
+  },
+  "exported_by_valid_directory": {
+    "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5/valid": {
+      "accuracy": 0.23313753291472555,
+      "top5": 0.6697387077172372,
+      "score_ratio": 0.7318562269210815,
+      "mean_rank": 4.255519546283168
+    },
+    "/home/dupuy/projects/learn2milp/data/processed/features/dom_er150_v5_dagger1/valid": {
+      "accuracy": 0.2774647887323944,
+      "top5": 0.7348798674399337,
+      "score_ratio": 0.7629058361053467,
+      "mean_rank": 3.6148301574150787
+    }
+  }
+}

@@ -1,8 +1,9 @@
 """Where the solving time goes, part by part of SCIP.
 
-Reads the statistics that run_ablation.sh writes with STATISTICS=1 (one SCIP
-JSON statistics file per run, stats/<set>__<config>/) and the result tables
-of the same experiment (<set>_<config>.csv, for the time of the learned
+Reads the statistics that run_ablation.sh (STATISTICS=1) or
+run_covering_profile.sh write (one SCIP JSON statistics file per run,
+stats/<set>__<config>/) and the result tables of the same experiment
+(<set>_<config>.csv or <set>__<config>.csv, for the time of the learned
 rule), splits the solving time of every run into parts that do not overlap,
 and averages them over the instances of each set and configuration.
 
@@ -110,11 +111,12 @@ def breakdown(stats, features, inference):
 
 
 def learned_times(table):
-    """Instance -> (features, inference) seconds, from a result table."""
+    """Instance name without extension -> (features, inference) seconds,
+    from a result table."""
     times = {}
     with open(table) as rows:
         for row in csv.DictReader(rows):
-            times[row["instance"]] = (float(row.get("features_seconds") or 0.0),
+            times[Path(row["instance"]).stem] = (float(row.get("features_seconds") or 0.0),
                                       float(row.get("inference_seconds") or 0.0))
     return times
 
@@ -128,9 +130,11 @@ def main():
     for folder in sorted((args.directory / "stats").iterdir()):
         set_name, config = folder.name.split("__", 1)
         table = args.directory / f"{set_name}_{config}.csv"
+        if not table.exists():
+            table = args.directory / f"{set_name}__{config}.csv"
         learned = learned_times(table) if table.exists() else {}
         for path in sorted(folder.glob("*.stats.json")):
-            instance = path.name.split("__")[0] + ".mis"
+            instance = path.name.split("__")[0]
             with open(path) as file:
                 stats = json.load(file)
             runs[set_name, config].append(breakdown(stats, *learned.get(instance, (0.0, 0.0))))
@@ -140,7 +144,7 @@ def main():
         writer = csv.writer(file)
         writer.writerow(["set", "config", "runs", "mean_seconds"]
                         + [f"{p}_seconds" for p in PARTS] + [f"{p}_share" for p in PARTS])
-        print(f"{'set':6} {'configuration':34} {'runs':>4} {'time':>8}  "
+        print(f"{'set':14} {'configuration':34} {'runs':>4} {'time':>8}  "
               + " ".join(f"{g:>7}" for g in GROUPS))
         for (set_name, config), items in runs.items():
             n = len(items)
@@ -150,7 +154,7 @@ def main():
             writer.writerow([set_name, config, n, f"{mean_total:.4f}"]
                             + [f"{mean_seconds[p]:.4f}" for p in PARTS]
                             + [f"{share[p]:.4f}" for p in PARTS])
-            print(f"{set_name:6} {config:34} {n:4d} {mean_total:8.2f}  "
+            print(f"{set_name:14} {config:34} {n:4d} {mean_total:8.2f}  "
                   + " ".join(f"{100 * sum(share[p] for p in parts):6.1f}%"
                              for parts in GROUPS.values()))
     print(f"\nWritten: {output}")

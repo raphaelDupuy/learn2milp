@@ -1,0 +1,223 @@
+{
+  "arguments": {
+    "train": [
+      "/home/dupuy/projects/learn2milp/data/processed/features/sc500_n15/train"
+    ],
+    "valid": [
+      "/home/dupuy/projects/learn2milp/data/processed/features/sc500/valid"
+    ],
+    "output": "/home/dupuy/projects/learn2milp/experiments/sc500/models/mlp32_n15.model",
+    "features": null,
+    "hidden": [
+      32,
+      32
+    ],
+    "graph_layers": 0,
+    "bipartite_rounds": 0,
+    "instances": "data/instances",
+    "epochs": 20,
+    "learning_rate": 0.001,
+    "batch_size": 256,
+    "seed": 0,
+    "smoothing": 0.0,
+    "lookback_weight": 0.0,
+    "device": "cpu"
+  },
+  "train_samples": 1015,
+  "valid_samples": 994,
+  "references": {
+    "random": {
+      "accuracy": 0.011066398390342052,
+      "top5": 0.05130784708249497,
+      "score_ratio": 0.21896900236606598,
+      "mean_rank": 43.23541247484909
+    },
+    "largest fractionality": {
+      "accuracy": 0.035211267605633804,
+      "top5": 0.2022132796780684,
+      "score_ratio": 0.3625517785549164,
+      "mean_rank": 26.643863179074447
+    },
+    "largest neighbour_lp_sum": {
+      "accuracy": 0.015090543259557344,
+      "top5": 1.0,
+      "score_ratio": 0.24909110367298126,
+      "mean_rank": 38.399396378269614
+    },
+    "largest fractional_degree": {
+      "accuracy": 0.015090543259557344,
+      "top5": 1.0,
+      "score_ratio": 0.24909110367298126,
+      "mean_rank": 38.399396378269614
+    }
+  },
+  "history": [
+    {
+      "accuracy": 0.1096579476861167,
+      "top5": 0.4014084507042254,
+      "score_ratio": 0.5503790974617004,
+      "mean_rank": 13.061368209255534,
+      "epoch": 1,
+      "train_loss": 4.406179960373
+    },
+    {
+      "accuracy": 0.11971830985915492,
+      "top5": 0.4346076458752515,
+      "score_ratio": 0.5811493396759033,
+      "mean_rank": 10.969818913480886,
+      "epoch": 2,
+      "train_loss": 4.32703433577063
+    },
+    {
+      "accuracy": 0.12575452716297786,
+      "top5": 0.4476861167002012,
+      "score_ratio": 0.589046835899353,
+      "mean_rank": 10.562374245472837,
+      "epoch": 3,
+      "train_loss": 4.238436822468424
+    },
+    {
+      "accuracy": 0.13279678068410464,
+      "top5": 0.4537223340040241,
+      "score_ratio": 0.5955554246902466,
+      "mean_rank": 10.126760563380282,
+      "epoch": 4,
+      "train_loss": 4.14084161561111
+    },
+    {
+      "accuracy": 0.13380281690140844,
+      "top5": 0.4557344064386318,
+      "score_ratio": 0.5970467329025269,
+      "mean_rank": 10.04225352112676,
+      "epoch": 5,
+      "train_loss": 4.027668286309454
+    },
+    {
+      "accuracy": 0.1317907444668008,
+      "top5": 0.46177062374245476,
+      "score_ratio": 0.5954666137695312,
+      "mean_rank": 10.238430583501007,
+      "epoch": 6,
+      "train_loss": 3.89901044944237
+    },
+    {
+      "accuracy": 0.13682092555331993,
+      "top5": 0.4688128772635815,
+      "score_ratio": 0.5970472693443298,
+      "mean_rank": 10.210261569416499,
+      "epoch": 7,
+      "train_loss": 3.757728616357437
+    },
+    {
+      "accuracy": 0.1448692152917505,
+      "top5": 0.47585513078470826,
+      "score_ratio": 0.6028085947036743,
+      "mean_rank": 10.074446680080483,
+      "epoch": 8,
+      "train_loss": 3.6122031489029305
+    },
+    {
+      "accuracy": 0.14386317907444668,
+      "top5": 0.4798792756539235,
+      "score_ratio": 0.6057601571083069,
+      "mean_rank": 9.937625754527163,
+      "epoch": 9,
+      "train_loss": 3.486636281130936
+    },
+    {
+      "accuracy": 0.1488933601609658,
+      "top5": 0.48390342052313884,
+      "score_ratio": 0.6131923794746399,
+      "mean_rank": 9.487927565392354,
+      "epoch": 10,
+      "train_loss": 3.3826113985089834
+    },
+    {
+      "accuracy": 0.15694164989939638,
+      "top5": 0.4869215291750503,
+      "score_ratio": 0.6265217065811157,
+      "mean_rank": 8.766599597585513,
+      "epoch": 11,
+      "train_loss": 3.301349590799491
+    },
+    {
+      "accuracy": 0.158953722334004,
+      "top5": 0.49899396378269617,
+      "score_ratio": 0.6353424787521362,
+      "mean_rank": 8.306841046277667,
+      "epoch": 12,
+      "train_loss": 3.228414679982979
+    },
+    {
+      "accuracy": 0.16800804828973842,
+      "top5": 0.5140845070422535,
+      "score_ratio": 0.6459536552429199,
+      "mean_rank": 7.8199195171026155,
+      "epoch": 13,
+      "train_loss": 3.1478338302649886
+    },
+    {
+      "accuracy": 0.18008048289738432,
+      "top5": 0.5331991951710262,
+      "score_ratio": 0.659477174282074,
+      "mean_rank": 7.312877263581489,
+      "epoch": 14,
+      "train_loss": 3.0626924707384533
+    },
+    {
+      "accuracy": 0.1921529175050302,
+      "top5": 0.5543259557344065,
+      "score_ratio": 0.6727661490440369,
+      "mean_rank": 6.900402414486922,
+      "epoch": 15,
+      "train_loss": 2.9794956569013924
+    },
+    {
+      "accuracy": 0.20321931589537223,
+      "top5": 0.5674044265593562,
+      "score_ratio": 0.6847852468490601,
+      "mean_rank": 6.574446680080483,
+      "epoch": 16,
+      "train_loss": 2.909725281992569
+    },
+    {
+      "accuracy": 0.21026156941649898,
+      "top5": 0.5915492957746479,
+      "score_ratio": 0.6916469931602478,
+      "mean_rank": 6.325955734406438,
+      "epoch": 17,
+      "train_loss": 2.8458332212100474
+    },
+    {
+      "accuracy": 0.2152917505030181,
+      "top5": 0.5985915492957746,
+      "score_ratio": 0.7004016041755676,
+      "mean_rank": 6.0804828973843055,
+      "epoch": 18,
+      "train_loss": 2.7952523309021746
+    },
+    {
+      "accuracy": 0.2152917505030181,
+      "top5": 0.60261569416499,
+      "score_ratio": 0.6994197964668274,
+      "mean_rank": 6.099597585513078,
+      "epoch": 19,
+      "train_loss": 2.7506058876150346
+    },
+    {
+      "accuracy": 0.21428571428571427,
+      "top5": 0.6066398390342053,
+      "score_ratio": 0.7026754021644592,
+      "mean_rank": 6.005030181086519,
+      "epoch": 20,
+      "train_loss": 2.7132541569582935
+    }
+  ],
+  "exported": {
+    "accuracy": 0.21428571428571427,
+    "top5": 0.6066398390342053,
+    "score_ratio": 0.7026754021644592,
+    "mean_rank": 6.005030181086519
+  },
+  "exported_by_valid_directory": {}
+}
