@@ -78,7 +78,7 @@ Two more optional arguments give the time limit per instance and a policy model;
 experiments/er125_p01/build_dataset.sh build 4
 ```
 
-`experiments/ba200_k8/build_dataset.sh` does the same with Barabási–Albert graphs (200 vertices, $`k = 8`$), with the same splits and seeds, and `experiments/dom_er150/build_dataset.sh` with the minimum dominating set on G(150, 0.067) (no transfer set). `scripts/collect_on_policy.sh` adds [on-policy samples](learning-to-branch.md#4-on-policy-samples) to either dataset.
+`experiments/ba200_k8/build_dataset.sh` does the same with Barabási–Albert graphs (200 vertices, $`k = 8`$), with the same splits and seeds, and `experiments/dom_er150/build_dataset.sh` with the minimum dominating set on G(150, 0.067) (no transfer set). `scripts/collect_on_policy.sh` adds [on-policy samples](learning-to-branch.md#4-on-policy-samples) to any of them (`experiments/dom_er150/collect_on_policy.sh` sets the problem for the dominating set).
 
 ## `mis-featurizer`: training tables
 

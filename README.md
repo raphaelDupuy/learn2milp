@@ -87,7 +87,7 @@ The pilot (`experiments/jssp/pilot/`) first showed a large margin for imitating 
 
 ### Results on the dominating set
 
-On G(150, 0.067), the perceptron of MIS, retrained on the dominating set, takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes, and it is faster on all 60 test runs. One on-policy round changes almost nothing (0.47 and 0.65).
+On G(150, 0.067), with the study settings (cuts at the root only), the perceptron of MIS, trained on samples of the dominating set, takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes; it is faster on all 60 test runs. One on-policy round changes almost nothing (0.47 and 0.65).
 
 Details are in [Results](docs/results.md) and the status of each research question in [Project notes](docs/project-notes.md).
 
@@ -124,6 +124,19 @@ x_v \in \{0,1\}
 
 The implementation generates random graphs of two families, builds the corresponding MILP model, and solves it exactly using SCIP. In the final configuration, SCIP's clique lifting (`constraints/setppc/cliquelifting`) turns the edge constraints into clique constraints.
 
+## Minimum dominating set
+
+On the same graphs, with the same variables, the minimum dominating set asks for the fewest vertices such that every vertex is chosen or has a chosen neighbour $`N(v)`$:
+
+```math
+\min \sum_{v \in V} x_v
+\qquad \text{subject to} \qquad
+x_v + \sum_{u \in N(v)} x_u \geq 1 \quad \forall v \in V,
+\qquad x_v \in \{0,1\}.
+```
+
+`--problem dominating` poses it in the collector and the benchmark; the samples, the features and the learned rule are those of MIS.
+
 ## Project structure
 
 ```text
@@ -132,7 +145,7 @@ learn2milp/
 ├── README.md
 ├── docs/            documentation
 ├── data/            instances and datasets (not versioned)
-├── experiments/     dataset recipes, trained models, settings, result tables, JSSP pilot
+├── experiments/     dataset recipes, trained models, settings, result tables, pilots
 ├── include/
 │   ├── branching/   SCIP branching rules (expert, learned)
 │   ├── cuts/        cut selector, separation gate and node logs (SCIP plugins)
@@ -149,7 +162,7 @@ learn2milp/
 ├── ml/              training (Python)
 ├── pyproject.toml
 ├── src/             implementations, the tools' main files and main.cpp
-├── scripts/         batch collection and featurization
+├── scripts/         batch collection and featurization, progress log viewer
 └── tests/
 ```
 

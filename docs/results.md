@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost`. All figures are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark`; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set.
+Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set.
 
 ## Erdős–Rényi G(125, 0.1)
 
@@ -711,7 +711,7 @@ After the job shop, two covering problems, with the same test: does imitating fu
 
 ## Dominating set
 
-The chain of maximum independent set, run on the minimum dominating set of the same kind of graphs (`--problem dominating`, `experiments/dom_er150/`). Erdős–Rényi graphs G(150, 0.067), the size of the pilot: training seeds 1 to 60, validation 61 to 80, test 81 to 100. Collecting the expert's samples on the training and validation graphs took about half an hour with 4 jobs. The model is the one of maximum independent set, retrained: the 44 features, a perceptron with two hidden layers of 32, 20 epochs (`mlp32`). It picks the expert's candidate at 19% of the validation nodes, and that candidate is ranked 5.4th on average. One on-policy round, driven by `mlp32`, adds the samples of the nodes it visits (31,500 decisions, 18% of them the expert's choice), and `mlp32_dagger1` is trained on both sets.
+The chain of maximum independent set, run on the minimum dominating set of the same kind of graphs (`--problem dominating`, `experiments/dom_er150/`). Erdős–Rényi graphs G(150, 0.067), the size of the pilot: training seeds 1 to 60, validation 61 to 80, test 81 to 100. Collecting the expert's samples on the training and validation graphs took about half an hour with 4 jobs. The model is that of maximum independent set (the 44 features, a perceptron with two hidden layers of 32, 20 epochs), trained on these samples (`mlp32`). It picks the expert's candidate at 19% of the validation nodes, and that candidate is ranked 5.4th on average. One on-policy round, driven by `mlp32`, adds the samples of the nodes it visits (31,500 decisions, 18% of them the expert's choice), and `mlp32_dagger1` is trained on both sets.
 
 Test set, 20 instances, 3 SCIP seeds, all solved; the experts on seed 0 only. The ratios are the geometric means of the per-instance ratios to `relpscost`:
 
