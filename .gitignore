@@ -46,6 +46,7 @@ Thumbs.db
 /experiments/cuts/results/*/stats/
 /experiments/profile/results/*/stats/
 /experiments/sc500/results/*/stats/
+/experiments/covering/results/*/stats/
 /experiments/*/models/*.train.log
 /experiments/jssp/results/*/lp/
 /experiments/jssp/results/*/sol/
