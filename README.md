@@ -11,7 +11,7 @@ The project initially focuses on two components of Branch-and-Cut:
 - branching decisions;
 - cutting-plane selection.
 
-The first problem considered is the Maximum Independent Set (MIS). The second, the Job-Shop Scheduling Problem (JSSP), stopped at a pilot: there was nothing for learned branching to gain. The third, the minimum dominating set, is posed on the same graphs and goes through the same chain.
+The first problem considered is the Maximum Independent Set (MIS). The second, the Job-Shop Scheduling Problem (JSSP), stopped at a pilot: there was nothing for learned branching to gain. The third, the minimum dominating set, is posed on the same graphs and goes through the same chain; the fourth, set cover, adds features of the covering rows.
 
 ## Research questions
 
@@ -34,7 +34,7 @@ A later direction is to compare policies trained to imitate local solver decisio
 | [Command line tools](docs/command-line-tools.md) | `mis-generator`, `mis-collector`, `mis-featurizer`, `mis-benchmark`, `jssp-generator`, dataset scripts |
 | [Data formats](docs/data-format.md) | instances, strong branching samples, training tables, benchmark results |
 | [Learning a branching rule](docs/learning-to-branch.md) | how SCIP branches (`relpscost`, strong branching), features, training, the `mislearned` rule, on-policy samples |
-| [Results](docs/results.md) | MIS: learned branching, cutting planes, solver settings, time profiles, final run; job-shop and covering pilots; dominating set |
+| [Results](docs/results.md) | MIS: learned branching, cutting planes, solver settings, time profiles, final run; job-shop and covering pilots; dominating set; set cover |
 | [Project notes](docs/project-notes.md) | research questions and their status |
 
 ## Quick start
@@ -59,7 +59,7 @@ After [installing SCIP and building the project](docs/installation.md):
 
 ## Current status
 
-The experiments on MIS and the JSSP pilot are done. The minimum dominating set has a learned rule.
+The experiments on MIS and the JSSP pilot are done. The minimum dominating set and set cover have learned rules.
 
 ### Implemented
 
@@ -73,7 +73,8 @@ The experiments on MIS and the JSSP pilot are done. The minimum dominating set h
 - benchmark of rules and settings on a set of instances, with SCIP's statistics and an optimal-solution oracle for the primal heuristics (`mis-benchmark`);
 - an interactive menu to try rules and models and to inspect datasets (`learn2milp`);
 - the job shop: Taillard's generator (`jssp-generator`), the `.jsp` format, the disjunctive model, and the pilot scripts (`experiments/jssp/pilot/`);
-- the minimum dominating set on the same graphs (`--problem dominating` in the collector and the benchmark), after a pilot on dominating set and set cover (`experiments/covering/`).
+- the minimum dominating set on the same graphs (`--problem dominating` in the collector and the benchmark), after a pilot on dominating set and set cover (`experiments/covering/`);
+- set cover (`--problem setcover`, OR-Library `.scp` files), with features computed from the covering rows, shared with the dominating set.
 
 ### Results on MIS
 
@@ -87,7 +88,11 @@ The pilot (`experiments/jssp/pilot/`) first showed a large margin for imitating 
 
 ### Results on the dominating set
 
-On G(150, 0.067), with the study settings (cuts at the root only), the perceptron of MIS, trained on samples of the dominating set, takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes; it is faster on all 60 test runs. One on-policy round changes almost nothing (0.47 and 0.65).
+On G(150, 0.067), with the study settings (cuts at the root only), the perceptron of MIS, trained on samples of the dominating set, takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes; it is faster on all 60 test runs. One on-policy round changes almost nothing (0.47 and 0.65); features of the covering rows remove another 8% of the time on the validation instances.
+
+### Results on set cover
+
+On instances with 1,000 columns and 500 rows (the training size of Gasse et al. 2019), the learned rule takes 0.56 of the time of `relpscost`, and 0.58 on instances twice as large, without retraining; it is faster on every run. What made it work are features of the covering rows of each column: without them, its trees are 1.8 times larger. First-order estimates of the two children of a branching change nothing at the training size, and remove 10% of the nodes and 4% of the time on the larger instances (50 instances, 3 SCIP seeds). More training data, features of the state of the tree and SCIP's restarts did not help, and a graph neural network gained little offline.
 
 Details are in [Results](docs/results.md) and the status of each research question in [Project notes](docs/project-notes.md).
 

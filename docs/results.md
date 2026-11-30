@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set.
+Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set and on set cover.
 
 ## Erdős–Rényi G(125, 0.1)
 
@@ -727,3 +727,96 @@ The learned rule is faster than `relpscost` on all 60 runs and explores fewer no
 
 The rules ran in two sessions (`mlp32`, then `mlp32_dagger1` with `relpscost` again and `mlp32` again): node counts are identical between them, and the times of `relpscost` differ by 1%.
 
+
+## Set cover
+
+The chain on set cover (`--problem setcover`, `experiments/sc500/`), with the generator of Gasse et al. (2019) used in the covering pilot: 1,000 columns, density 0.05, costs 1 to 100. The training (seeds 1 to 60), validation (61 to 80) and test (81 to 100) instances have 500 rows, the training size of Gasse et al.; instances with 1,000 rows measure the transfer to larger instances without retraining: the 20 of the pilot (seeds 1 to 20) and 30 more (seeds 21 to 50). The columns take the place of the vertices, in a graph without edges: the features of the graph are constant there, and the covering features ([learning-to-branch.md](learning-to-branch.md#1-features)) describe each column through its rows.
+
+The trees are very uneven at this size (`relpscost` needs from a few nodes to more than 10,000) and the expert makes about one node per second, so each collection stops after 300 nodes or 30 minutes (`experiments/sc500/build_dataset.sh`). 53 of the 60 training trees are complete; the training set has 5,465 samples, 3,428 of them usable, and took about an hour of computing.
+
+### Model selection
+
+On the validation instances, 3 SCIP seeds, all solved (`experiments/sc500/run_model_selection.sh`). The models are perceptrons with two hidden layers of 32, trained on the expert's samples:
+
+| Model | Features | Validation accuracy | Nodes | Seconds | Node ratio | Time ratio |
+|---|---|---|---|---|---|---|
+| `relpscost` | | | 85 | 5.92 | 1 | 1 |
+| `mlp32_graph` | 44: the graph alone | 0.15 | 310 | 4.08 | 6.36 | 0.68 |
+| `mlp32` | 58: + covering features | 0.24 | 169 | 3.42 | 3.51 | 0.58 |
+| `mlp32_v5` | 67: + estimates of the children | 0.25 | 158 | 3.39 | 3.18 | 0.57 |
+
+The covering features carry the model: without them, the trees are 1.8 times larger (node ratio 0.55 with them, on 55 of the 60 runs) and the solves 15% slower (0.85, on 51). The first-order estimates of the children remove another 9.5% of the nodes (0.905, on 44 of the 60 runs, about five standard errors) but not the time (0.99): at this size most of the time is spent at the root, and the learned rule explores few nodes.
+
+The learning curve is flat, as on maximum independent set: trained on the first 15 and 30 instances, `mlp32` explores 169 and 171 nodes in 3.34 and 3.37 s, the same as on 60, while its validation accuracy rises from 0.21 to 0.24. The learned rule explores two to three times more nodes than `relpscost` on these small trees, where strong branching at the top of the tree pays, and solves in about half the time.
+
+### Test and transfer
+
+Measured once, after the choice of the model on the validation instances (`experiments/sc500/run_test_final.sh`, `run_transfer_v5.sh`). Test: 20 instances with 500 rows, 3 SCIP seeds, the three rules in one session; transfer: the 20 instances of the pilot with 1,000 rows, SCIP seed 0, the two models in one session and `relpscost` in an earlier one. All solved; ratios to `relpscost`:
+
+| Set | Rule | Nodes | Seconds | Node ratio | Time ratio |
+|---|---|---|---|---|---|
+| test, 500 rows | `relpscost` | 79 | 6.19 | 1 | 1 |
+| | `mlp32` | 168 | 3.47 | 3.09 | 0.56 |
+| | `mlp32_v5` | 164 | 3.50 | 3.00 | 0.56 |
+| transfer, 1,000 rows | `relpscost` | 2,903 | 57.4 | 1 | 1 |
+| | `mlp32` | 3,103 | 35.3 | 1.13 | 0.61 |
+| | `mlp32_v5` | 2,786 | 33.6 | 1.00 | 0.58 |
+
+Both models are faster than `relpscost` on every run of both sets. On the test instances, the estimates of the children bring less than on the validation ones: `mlp32_v5` against `mlp32`, 0.97 of the nodes (95% interval 0.93 to 1.02) and 1.01 of the time (0.99 to 1.02), so part of the validation gain came from those instances. At the training size, the two models are equivalent.
+
+On the larger instances, the gain of the estimates was then measured on more runs, to check that it does not come from 20 instances and one SCIP seed: SCIP seeds 1 and 2 on the 20 instances of the pilot, and the 30 new instances with 3 seeds (`experiments/sc500/run_transfer_seeds.sh`, the two models interleaved in one session). With the runs above, 50 instances and 150 pairs of runs, all solved; ratios of `mlp32_v5` to `mlp32`, with 95% intervals over the instances:
+
+| 1,000 rows | Pairs | `mlp32` nodes, seconds | `mlp32_v5` nodes, seconds | Node ratio | Time ratio | Faster on |
+|---|---|---|---|---|---|---|
+| seeds 1–20, SCIP seed 0 | 20 | 3,103, 35.3 | 2,786, 33.6 | 0.89 (0.85–0.93) | 0.95 (0.92–0.98) | 14 of 20 instances |
+| seeds 1–20, SCIP seeds 1, 2 | 40 | 3,034, 33.7 | 2,788, 32.6 | 0.91 (0.87–0.95) | 0.97 (0.95–0.99) | 14 of 20 |
+| seeds 21–50, SCIP seeds 0–2 | 90 | 3,901, 40.2 | 3,533, 38.4 | 0.90 (0.87–0.94) | 0.955 (0.93–0.98) | 28 of 30 |
+| all | 150 | 3,540, 37.7 | 3,214, 36.1 | 0.90 (0.88–0.93) | 0.96 (0.94–0.98) | 42 of 50 |
+
+The gain holds for each SCIP seed and on the new instances: on 1,000-row instances, the estimates remove 10% of the nodes, on 46 of the 50 instances, and 4% of the time. The time gain is smaller because each node costs more: 0.46 ms of features and inference against 0.21 ms. The node ratio does not depend on the size of the tree: it is between 0.89 and 0.93 in each quarter of the runs sorted by tree size (below 1,100 nodes, up to 3,800, up to 7,000, beyond). What changes is the size of the instances (0.97 at 500 rows); why the estimates help more with more rows was not measured. `mlp32` explored the same trees in every session; its times varied by up to 6% between sessions.
+
+### The estimates of the children
+
+The estimates (features 58 to 66) are what strong branching measures, at first order: on the 994 usable validation nodes, their per-node rank correlation with the gain strong branching finds is 0.92 for the child at 0 and 0.90 for the child at 1, and their product with the strong branching score 0.73 (0.62 for the pseudo-cost score). Branching on the largest estimated score alone, without learning, picks the expert's candidate at 15.7% of the nodes (pseudo-cost score 10.1%, fractionality 3.3%), with a score ratio of 0.62 (`experiments/sc500/probe_estimates.py`). The perceptron gains less offline (validation accuracy 0.240 → 0.254), since the covering features already hold part of this information.
+
+They cost more than the other features: on the 1,000-row instances, the features take 0.43 ms per node with them and 0.18 ms without, against about 6 ms for the LP of a node. A first version computed every feature for every model and searched the columns made useless through all the rows of every neighbour: 1.15 ms per node, which cancelled the gain in time. The learned rule now computes only the blocks of features its model reads (graph, covering, estimates), with the same values, and the estimates go through the columns positive in the LP only.
+
+### Where the time goes
+
+`experiments/profile/run_covering_profile.sh` records SCIP's statistics of every run on the test instances of the dominating set (G(150, 0.067)), the 500-row set cover and the 1,000-row transfer, SCIP seed 0, with SCIP as shipped, the study settings with `relpscost`, and the study settings with the learned rule (`mlp32` of each problem), interleaved on each instance; `experiments/profile/time_breakdown.py` splits the time ([Where the time goes](#where-the-time-goes)). Mean time per instance, and share of each part in %, mean over the instances (rest: presolve, the rest of the branching rule, propagation, conflict analysis and the time no part accounts for):
+
+| Set | Configuration | Time (s) | LP | SB | separators | ML | heuristics | rest |
+|---|---|---|---|---|---|---|---|---|
+| dominating set | SCIP default | 26.8 | 18 | 13 | 57 | – | 8 | 4 |
+| | study, `relpscost` | 6.8 | 37 | 29 | 6 | – | 20 | 8 |
+| | study, learned | 3.8 | 48 | – | 14 | 4 | 27 | 6 |
+| set cover, 500 rows | SCIP default | 11.4 | 5 | 12 | 52 | – | 27 | 4 |
+| | study, `relpscost` | 7.0 | 8 | 38 | 28 | – | 21 | 5 |
+| | study, learned | 3.8 | 17 | – | 48 | 1 | 31 | 4 |
+| set cover, 1,000 rows | SCIP default | 161.2 | 18 | 9 | 44 | – | 24 | 6 |
+| | study, `relpscost` | 106.5 | 38 | 26 | 5 | – | 24 | 7 |
+| | study, learned | 80.3 | 54 | – | 10 | 4 | 26 | 5 |
+
+As on maximum independent set, the separators at the nodes dominate SCIP as shipped (aggregation and Gomory cuts above all), and cutting at the root only already gives 0.31 to 0.62 of its time. The learned rule replaces strong branching, 26 to 38% of the time of `relpscost`, for 1 to 4% in features and inference. Where the gain comes from depends on the set: on the 500-row set cover, almost entirely from strong branching (−2.8 of −3.3 s), although the learned trees are twice as large, because the root takes most of the LP time; on the dominating set, half from strong branching and half from a tree 29% smaller (−0.8 s of LP); on the 1,000-row set cover, −13 s of strong branching, −7.9 s of heuristics and −7.1 s of LP with a tree of the same size. The heuristics take 20 to 31% of the time in both study configurations, the largest part after the LP.
+
+### What did not help
+
+Four more ideas were measured, offline first (validation samples, 67 features):
+
+- **More data**: the flat learning curve above.
+- **Graph models.** The bipartite model of Gasse et al. (2019) on the free columns and the open rows of each node (`experiments/sc500/probe_gcnn.py`, Python only) reaches a validation accuracy of 0.273 and a score ratio of 0.764, against 0.254 and 0.743 for the perceptron. On maximum independent set, gains of this size offline came with larger trees in SCIP, and the model would cost about as much per node as the LP; it was not carried over to C. The same model computed once at the root and given to the perceptron as features of each column (the hybrid of Gupta et al. 2020) changes nothing (0.260 and 0.747).
+- **Features of the state of the tree** (after Zarpellon et al. 2021: open and processed nodes, gap, position of the node in the gap, gap closed since the root, `experiments/sc500/probe_tree_features.py`): no change offline, within the difference between two training seeds. Strong branching chooses from the LP of the node alone, so the state of the tree cannot help to imitate it.
+- **SCIP's restarts**, off in the study settings (`experiments/sc500/run_restarts.sh`, `settings/restarts.set`, validation, 3 seeds). Every solve restarts at the root, where reduced cost fixing fixes more than 2.5% of the columns; no tree reaches the 1,000 nodes that restarts in the tree require. The second root redoes the cut loop (separators 1.6 → 5.5 s per solve) and the heuristics, while the pseudo-costs it starts from save `relpscost` only 1.3 s of strong branching:
+
+| Validation, 3 seeds | Nodes (all runs) | Seconds | Time ratio |
+|---|---|---|---|
+| `relpscost` | 85 | 5.88 | 1 |
+| `relpscost`, restarts | 85 | 9.94 | 1.71 |
+| `mlp32_v5` | 158 | 3.42 | 1 |
+| `mlp32_v5`, restarts | 152 | 7.64 | 2.27 |
+
+### On the dominating set and on maximum independent set
+
+The covering features apply to the dominating set, whose rows are the closed neighbourhoods. Its samples, featurized again (`experiments/dom_er150/run_covering_features.sh`, expert and on-policy samples, validation instances, 3 seeds): the covering features raise the validation accuracy from 0.19 to 0.26 and remove 9% of the nodes and 8% of the time (ratios 0.91 and 0.92 to `mlp32_dagger1`, on 52 and 48 of the 60 runs); the estimates of the children add nothing more (0.97 and 0.98). Their cost is 0.1 ms per node.
+
+Maximum independent set has no covering rows, and its features already hold first-order estimates of the two children (`up_mass_change`, `down_room`). Their product, and a local dominance between neighbours, were measured offline on G(125, 0.1) (`experiments/er125_p01/probe_estimates.py`): their per-node rank correlations with the strong branching gains are 0.28 for the child at 0 and 0.72 for the child at 1, 0.21 for the score, the dominance holds for 0.1% of the candidates, and the perceptron does not change (validation accuracy 0.18). The LP of the edge formulation puts most variables at ½: it says little about a single vertex, and the gains of strong branching come from structures of higher order, cliques and odd cycles, that a first-order estimate does not see. Nothing was measured in SCIP.
