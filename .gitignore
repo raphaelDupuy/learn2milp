@@ -52,3 +52,5 @@ Thumbs.db
 /experiments/jssp/results/*/sol/
 /experiments/covering/results/**/lp/
 /experiments/covering/results/**/sol/
+/experiments/auction/results/**/lp/
+/experiments/auction/results/**/sol/

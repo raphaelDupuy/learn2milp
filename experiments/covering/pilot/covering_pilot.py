@@ -1,5 +1,5 @@
 """Covering pilot: is learning to branch in SCIP worth it on minimum
-dominating set and set cover?
+dominating set, set cover and combinatorial auctions?
 
 Writes each instance as a MILP, solves it with the scip binary under a few
 branching rules (with or without the optimum given first) and summarizes
@@ -9,6 +9,7 @@ are kept in results.csv and skipped when the same command is run again.
     uv run --project ml python experiments/covering/pilot/covering_pilot.py \\
         generate-setcover --rows 500 --cols 1000 --density 0.05 \\
         --seeds 1-20 --output DIR
+    ... generate-cauctions --items 100 --bids 500 --seeds 1-20 --output DIR
     ... run --instances DIR --pattern '*.scp' --rules default fullstrong \\
         --output DIR [--write-solutions DIR] [--oracle DIR]
     ... summarize DIR/results.csv
@@ -19,6 +20,10 @@ Instances:
   .scp  set cover, OR-Library format: "rows cols", the cost of every
         column, then for every row the number of columns that cover it and
         their indices (from 1). min c.x  s.t.  every row covered.
+  .cauc combinatorial auction, the same layout with real prices: "items
+        bids", the price of every bid, then for every item the number of
+        bids that contain it and their indices (from 1).
+        max p.x  s.t.  every item sold at most once (sum of its bids <= 1).
 
 Stopping: Ctrl+C or SIGTERM stops the solves in progress (they are run
 again on resume); a file named STOP in the output directory lets them
@@ -73,6 +78,127 @@ def generate_setcover(rows, cols, density, seed, max_cost=100):
     return costs, covered
 
 
+def generate_cauctions(n_items, n_bids, seed, min_value=1, max_value=100,
+                       value_deviation=0.5, add_item_prob=0.7, max_n_sub_bids=5,
+                       additivity=0.2, budget_factor=1.5, resale_factor=0.5):
+    """The combinatorial auction generator of Gasse et al. (2019), the
+    'arbitrary' scheme of Leyton-Brown, Pearson and Shoham (2000), ported
+    line for line from ds4dm/learn2branch (01_generate_instances.py, with
+    add_item_prob = 0.7 as there), with one numpy RandomState per instance
+    (seeded by `seed`) instead of one for the whole set. Returns (prices,
+    items of every bid, number of items): the bidders with more than two
+    bids get a dummy item shared by their bids (XOR constraint), numbered
+    after the real items."""
+    random = np.random.RandomState(seed)
+
+    def choose_next_item(bundle_mask, interests, compats):
+        # As in the original: bundle_mask holds 0/1 integers, so
+        # compats[bundle_mask, :] averages rows 0 and 1 of compats, not the
+        # rows of the items in the bundle. Kept to generate the same
+        # instances.
+        prob = (1 - bundle_mask) * interests * compats[bundle_mask, :].mean(axis=0)
+        prob /= prob.sum()
+        return random.choice(n_items, p=prob)
+
+    values = min_value + (max_value - min_value) * random.rand(n_items)
+    compats = np.triu(random.rand(n_items, n_items), k=1)
+    compats = compats + compats.transpose()
+    compats = compats / compats.sum(1)
+
+    bids = []
+    n_dummy_items = 0
+
+    while len(bids) < n_bids:
+        private_interests = random.rand(n_items)
+        private_values = values + max_value * value_deviation * (2 * private_interests - 1)
+        bidder_bids = {}
+
+        prob = private_interests / private_interests.sum()
+        item = random.choice(n_items, p=prob)
+        bundle_mask = np.full(n_items, 0)
+        bundle_mask[item] = 1
+
+        while random.rand() < add_item_prob:
+            if bundle_mask.sum() == n_items:
+                break
+            item = choose_next_item(bundle_mask, private_interests, compats)
+            bundle_mask[item] = 1
+
+        bundle = np.nonzero(bundle_mask)[0]
+        price = private_values[bundle].sum() + np.power(len(bundle), 1 + additivity)
+
+        if price < 0:
+            continue
+
+        bidder_bids[frozenset(bundle)] = price
+
+        sub_candidates = []
+        for item in bundle:
+            bundle_mask = np.full(n_items, 0)
+            bundle_mask[item] = 1
+            while bundle_mask.sum() < len(bundle):
+                item = choose_next_item(bundle_mask, private_interests, compats)
+                bundle_mask[item] = 1
+            sub_bundle = np.nonzero(bundle_mask)[0]
+            sub_price = private_values[sub_bundle].sum() + np.power(len(sub_bundle), 1 + additivity)
+            sub_candidates.append((sub_bundle, sub_price))
+
+        budget = budget_factor * price
+        min_resale_value = resale_factor * values[bundle].sum()
+        for bundle, price in [sub_candidates[i] for i in
+                              np.argsort([-price for bundle, price in sub_candidates])]:
+            if len(bidder_bids) >= max_n_sub_bids + 1 or len(bids) + len(bidder_bids) >= n_bids:
+                break
+            if price < 0 or price > budget:
+                continue
+            if values[bundle].sum() < min_resale_value:
+                continue
+            if frozenset(bundle) in bidder_bids:
+                continue
+            bidder_bids[frozenset(bundle)] = price
+
+        if len(bidder_bids) > 2:
+            dummy_item = [n_items + n_dummy_items]
+            n_dummy_items += 1
+        else:
+            dummy_item = []
+
+        for bundle, price in bidder_bids.items():
+            bids.append((list(bundle) + dummy_item, price))
+
+    prices = [float(price) for _, price in bids]
+    items = [sorted(int(i) for i in bundle) for bundle, _ in bids]
+    return prices, items, n_items + n_dummy_items
+
+
+def write_cauctions(path, prices, items, n_items):
+    by_item = [[] for _ in range(n_items)]
+    for b, bundle in enumerate(items):
+        for i in bundle:
+            by_item[i].append(b + 1)
+    by_item = [bids for bids in by_item if bids]
+    lines = [f"{len(by_item)} {len(prices)}"]
+    lines += [" ".join(repr(p) for p in prices[k:k + 10]) for k in range(0, len(prices), 10)]
+    for bids in by_item:
+        lines.append(str(len(bids)))
+        lines += [" ".join(map(str, bids[k:k + 20])) for k in range(0, len(bids), 20)]
+    Path(path).write_text("\n".join(lines) + "\n")
+
+
+def read_cauctions(path):
+    """Returns (prices, bids containing each item, from 0)."""
+    numbers = Path(path).read_text().split()
+    rows, cols = int(numbers[0]), int(numbers[1])
+    prices = [float(x) for x in numbers[2:2 + cols]]
+    position = 2 + cols
+    by_row = []
+    for _ in range(rows):
+        n = int(numbers[position])
+        by_row.append([int(j) - 1 for j in numbers[position + 1:position + 1 + n]])
+        position += 1 + n
+    return prices, by_row
+
+
 def write_setcover(path, rows, costs, covered):
     by_row = [[] for _ in range(rows)]
     for j, column in enumerate(covered):
@@ -114,17 +240,21 @@ def read_graph(path):
 
 
 def covering_problem(path):
-    """(problem name, costs, covering rows: lists of variable indices)."""
+    """(problem name, costs, rows: lists of variable indices, sense): rows
+    >= 1 and minimization, or rows <= 1 and maximization ("max")."""
     if path.suffix == ".mis":
         n, edges = read_graph(path)
         closed = [[v] for v in range(n)]
         for u, v in edges:
             closed[u].append(v)
             closed[v].append(u)
-        return "dominating", [1] * n, [sorted(r) for r in closed]
+        return "dominating", [1] * n, [sorted(r) for r in closed], "min"
     if path.suffix == ".scp":
         costs, by_row = read_setcover(path)
-        return "setcover", costs, by_row
+        return "setcover", costs, by_row, "min"
+    if path.suffix == ".cauc":
+        prices, by_row = read_cauctions(path)
+        return "cauctions", prices, by_row, "max"
     raise ValueError(f"unknown instance type: {path}")
 
 
@@ -134,11 +264,13 @@ def wrapped(terms, indent="   "):
                               for k in range(0, len(terms), 10))
 
 
-def write_lp(path, costs, rows):
-    objective = [f"+ {c} x{j}" for j, c in enumerate(costs)]
-    lines = ["Minimize", " obj: " + wrapped(objective), "Subject To"]
+def write_lp(path, costs, rows, sense="min"):
+    objective = [f"+ {c!r} x{j}" for j, c in enumerate(costs)]
+    lines = ["Maximize" if sense == "max" else "Minimize", " obj: " + wrapped(objective),
+             "Subject To"]
+    relation = "<=" if sense == "max" else ">="
     for i, row in enumerate(rows):
-        lines.append(f" c{i}: " + wrapped([f"+ x{j}" for j in row]) + " >= 1")
+        lines.append(f" c{i}: " + wrapped([f"+ x{j}" for j in row]) + f" {relation} 1")
     lines.append("Binary")
     lines.append(" " + wrapped([f"x{j}" for j in range(len(costs))], " "))
     lines.append("End")
@@ -243,6 +375,18 @@ def seed_range(text):
     return range(int(first), int(last or first) + 1)
 
 
+def command_generate_cauctions(args):
+    out = Path(args.output)
+    out.mkdir(parents=True, exist_ok=True)
+    for seed in seed_range(args.seeds):
+        path = out / f"cauctions_i{args.items}_b{args.bids}_s{seed}.cauc"
+        if path.exists():
+            continue
+        prices, items, n_items = generate_cauctions(args.items, args.bids, seed)
+        write_cauctions(path, prices, items, n_items)
+    print(f"instances in {out}")
+
+
 def command_generate_setcover(args):
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
@@ -275,14 +419,14 @@ def command_run(args):
 
     tasks = []
     paths = [p for p in sorted(Path(args.instances).glob(args.pattern))
-             if p.suffix in (".mis", ".scp")]
+             if p.suffix in (".mis", ".scp", ".cauc")]
     for path in paths:
         if all((path.stem, rule, oracle) in done for rule in args.rules):
             continue
-        problem, costs, rows = covering_problem(path)
+        problem, costs, rows, sense = covering_problem(path)
         lp_file = out / "lp" / f"{path.stem}.lp"
         if not lp_file.exists():
-            write_lp(lp_file, costs, rows)
+            write_lp(lp_file, costs, rows, sense)
         info = {"instance": path.stem, "group": group_of(path.stem),
                 "problem": problem, "oracle": oracle,
                 "variables": len(costs), "rows": len(rows)}
@@ -381,8 +525,11 @@ def command_summarize(args):
     for column in ("time", "nodes", "primal", "dual", "root_first_lp"):
         data[column] = pd.to_numeric(data[column], errors="coerce")
     data["solved"] = data["status"].str.contains("optimal solution found", na=False)
-    data["primal"] = data["primal"].where(data["primal"] < 1e19)
-    best = data.groupby("instance")["primal"].transform("min")
+    data["primal"] = data["primal"].where(data["primal"].abs() < 1e19)
+    # The best solution found: the smallest cost, the largest revenue.
+    maximize = data["problem"] == "cauctions"
+    best = data.groupby("instance")["primal"].transform("min").where(
+        ~maximize, data.groupby("instance")["primal"].transform("max"))
     root_dual = pd.to_numeric(data["root_dual"], errors="coerce")
     root_dual = root_dual.fillna(data["dual"].where(data["nodes"] == 1))
     data["root_lp/best"] = data["root_first_lp"] / best
@@ -419,6 +566,12 @@ def main():
     gen.add_argument("--seeds", required=True, help="e.g. 1-20")
     gen.add_argument("--output", required=True)
 
+    auctions = sub.add_parser("generate-cauctions")
+    auctions.add_argument("--items", type=int, required=True)
+    auctions.add_argument("--bids", type=int, required=True)
+    auctions.add_argument("--seeds", required=True, help="e.g. 1-20")
+    auctions.add_argument("--output", required=True)
+
     run = sub.add_parser("run")
     run.add_argument("--instances", required=True)
     run.add_argument("--pattern", default="*")
@@ -440,7 +593,8 @@ def main():
     summary.add_argument("results")
 
     args = parser.parse_args()
-    {"generate-setcover": command_generate_setcover, "run": command_run,
+    {"generate-setcover": command_generate_setcover,
+     "generate-cauctions": command_generate_cauctions, "run": command_run,
      "summarize": command_summarize}[args.command](args)
 
 
