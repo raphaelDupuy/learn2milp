@@ -26,6 +26,9 @@ typedef struct
     /* Candidates evaluated by strong branching (0: none). */
     int sbcandidates;
 
+    /* Nodes of depth below this are left to the next rule (0: none). */
+    int fallbackdepth;
+
     /*
      * Time spent computing the features and evaluating the model: clocks
      * of the current solve (NULL outside of it), and their totals, kept
@@ -273,6 +276,10 @@ SCIP_DECL_BRANCHEXECLP(branchExecLpMISLearned)
     if( data->mapping.nvertices == 0 )
         return SCIP_OKAY;
 
+    /* Near the root, SCIP calls the rule of next priority instead. */
+    if( SCIPgetDepth(scip) < data->fallbackdepth )
+        return SCIP_OKAY;
+
     SCIP_CALL( MISvertexMappingResolveColumns(scip, &data->mapping) );
 
     SCIP_CALL( SCIPgetLPBranchCands(
@@ -489,6 +496,7 @@ SCIP_RETCODE SCIPincludeBranchruleMISLearned(
     data->callback = callback;
     data->userdata = userdata;
     data->sbcandidates = 0;
+    data->fallbackdepth = 0;
     data->featureclock = NULL;
     data->modelclock = NULL;
     data->featureseconds = 0.0;
@@ -557,6 +565,30 @@ SCIP_RETCODE SCIPsetMISLearnedStrongBranching(
     assert(data != NULL);
 
     data->sbcandidates = candidates;
+
+    return SCIP_OKAY;
+}
+
+SCIP_RETCODE SCIPsetMISLearnedFallbackDepth(
+    SCIP* scip,
+    int depth
+)
+{
+    SCIP_BRANCHRULE* branchrule;
+    MISLearnedBranchruleData* data;
+
+    if( scip == NULL || depth < 0 )
+        return SCIP_INVALIDDATA;
+
+    branchrule = SCIPfindBranchrule(scip, "mislearned");
+
+    if( branchrule == NULL )
+        return SCIP_INVALIDDATA;
+
+    data = (MISLearnedBranchruleData*)SCIPbranchruleGetData(branchrule);
+    assert(data != NULL);
+
+    data->fallbackdepth = depth;
 
     return SCIP_OKAY;
 }

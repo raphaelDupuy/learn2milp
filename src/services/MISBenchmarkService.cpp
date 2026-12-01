@@ -540,6 +540,14 @@ bool benchmarkProblem(
                 "Strong branching candidates are only used by the mislearned "
                 "rule, and cannot be negative.");
         }
+
+        if (config.learnedFallbackDepth < 0
+            || (config.learnedFallbackDepth > 0 && !learned))
+        {
+            throw std::invalid_argument(
+                "The fallback depth is only used by the mislearned rule, "
+                "and cannot be negative.");
+        }
         const bool expert = config.branchingRule == MIS_FULLSTRONG_RULE
             || config.branchingRule == MIS_FULLSTRONG_NOCUTOFF_RULE;
 
@@ -719,6 +727,15 @@ bool benchmarkProblem(
                         SCIPsetMISLearnedStrongBranching(
                             scip, config.learnedStrongBranchingCandidates),
                         "set the strong branching candidates"
+                    );
+                }
+
+                if (config.learnedFallbackDepth > 0)
+                {
+                    require(
+                        SCIPsetMISLearnedFallbackDepth(
+                            scip, config.learnedFallbackDepth),
+                        "set the fallback depth"
                     );
                 }
             }

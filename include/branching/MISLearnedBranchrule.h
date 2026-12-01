@@ -95,6 +95,19 @@ SCIP_RETCODE SCIPsetMISLearnedStrongBranching(
 );
 
 /*
+ * Nodes left to SCIP's own rules near the root.
+ *
+ * At the nodes of depth below depth, the rule does not run, and SCIP calls
+ * the branching rule of next priority (relpscost with SCIP's defaults):
+ * with 1, relpscost branches at the root only. 0, the default, runs the
+ * rule at every node. The rule must have been included.
+ */
+SCIP_RETCODE SCIPsetMISLearnedFallbackDepth(
+    SCIP* scip,
+    int depth
+);
+
+/*
  * Time the learned rule spent in the current or last solve computing the
  * features of the candidates (gathering their data included) and
  * evaluating the model, in seconds, measured with SCIP's clocks

@@ -328,6 +328,55 @@ int main(int argc, char* argv[])
             );
         }
 
+        // Fallback depth: below it, SCIP's next rule, relpscost, branches.
+        // Deeper than any node, the learned rule never runs and the tree
+        // is that of relpscost; at the root only, the tree changes.
+        {
+            MISBenchmarkConfig relpscostConfig;
+            relpscostConfig.branchingRule = "relpscost";
+
+            MISBenchmarkResult relpscost;
+            MISBenchmarkResult never;
+            MISBenchmarkResult rootOnly;
+
+            MISBenchmarkConfig fallback = config;
+            fallback.learnedFallbackDepth = 100000;
+
+            const bool ran =
+                benchmarkMIS(instance, relpscostConfig, relpscost, error)
+                && benchmarkMIS(instance, fallback, never, error);
+
+            fallback.learnedFallbackDepth = 1;
+
+            const bool ranRoot = benchmarkMIS(instance, fallback, rootOnly, error);
+
+            check(
+                ran && never.solved
+                && never.exploredNodes == relpscost.exploredNodes
+                && never.learnedFeatureSeconds == 0.0,
+                "A fallback deeper than the tree leaves every node to relpscost ("
+                    + std::to_string(never.exploredNodes) + " and "
+                    + std::to_string(relpscost.exploredNodes) + " nodes)"
+            );
+
+            check(
+                ranRoot && rootOnly.solved
+                && std::fabs(rootOnly.primalBound - reference.primalBound) < 1e-6
+                && rootOnly.learnedFeatureSeconds > 0.0,
+                "With relpscost at the root only, the learned rule reaches the optimum ("
+                    + std::to_string(rootOnly.exploredNodes) + " nodes)"
+            );
+
+            MISBenchmarkConfig wrong;
+            wrong.branchingRule = "relpscost";
+            wrong.learnedFallbackDepth = 1;
+
+            check(
+                !benchmarkMIS(instance, wrong, rootOnly, error),
+                "A fallback depth given to another rule is rejected"
+            );
+        }
+
         // With clique lifting, presolve turns one vertex of this sparse
         // graph into a multi-aggregation over no variable, that is a
         // fixing; the rule must read it as fixed, not as unknown.

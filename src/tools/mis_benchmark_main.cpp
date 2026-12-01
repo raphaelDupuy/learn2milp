@@ -28,7 +28,8 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "      [--seeds S1,S2] [--settings study|default]"
         << " [--time-limit SECONDS]\n"
         << "      [--parameters FILE] [--cut-selector NAME] [--model PATH]\n"
-        << "      [--strong-branching K] [--node-log-dir DIR]"
+        << "      [--strong-branching K] [--fallback-depth D]\n"
+        << "      [--node-log-dir DIR]"
         << " [--statistics-dir DIR]\n"
         << "      [--primal-oracle on|off] [--problem mis|dominating|setcover]\n\n"
         << "Solves every instance of a directory with each branching\n"
@@ -51,6 +52,10 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "                Candidates of the mislearned rule evaluated by\n"
         << "                strong branching, those the model ranks first\n"
         << "                (default 0: branch on the model's best)\n"
+        << "  --fallback-depth\n"
+        << "                Depth below which the mislearned rule leaves\n"
+        << "                the nodes to relpscost (default 0: none; 1:\n"
+        << "                relpscost at the root only)\n"
         << "  --output      Path of the result table (never overwritten)\n"
         << "  --seeds       Comma-separated SCIP seed shifts (default 0)\n"
         << "  --settings    study: settings used for data collection"
@@ -106,6 +111,7 @@ int main(int argc, char* argv[])
     std::string statisticsDirectory;
     bool primalOracle = false;
     int strongBranching = 0;
+    int fallbackDepth = 0;
     ProblemType problem = ProblemType::MaximumIndependentSet;
 
     try
@@ -113,7 +119,8 @@ int main(int argc, char* argv[])
         const CommandLineOptions options(argc, argv, 1, {
             "--instances", "--rules", "--output", "--seeds",
             "--settings", "--parameters", "--cut-selector", "--model",
-            "--time-limit", "--strong-branching", "--node-log-dir",
+            "--time-limit", "--strong-branching", "--fallback-depth",
+            "--node-log-dir",
             "--statistics-dir", "--primal-oracle", "--problem"});
 
         instanceDirectory = options.text("--instances");
@@ -155,6 +162,8 @@ int main(int argc, char* argv[])
 
         strongBranching = options.get(
             "--strong-branching", parseNonNegativeInt, strongBranching);
+        fallbackDepth = options.get(
+            "--fallback-depth", parseNonNegativeInt, fallbackDepth);
     }
     catch (const CommandLineError& error)
     {
@@ -174,6 +183,12 @@ int main(int argc, char* argv[])
     if (strongBranching > 0 && !usesModel)
     {
         std::cerr << "--strong-branching is only used by the mislearned rule.\n";
+        return 2;
+    }
+
+    if (fallbackDepth > 0 && !usesModel)
+    {
+        std::cerr << "--fallback-depth is only used by the mislearned rule.\n";
         return 2;
     }
 
@@ -353,6 +368,7 @@ int main(int argc, char* argv[])
                         first.learnedModelPath = modelPath;
                         first.learnedStrongBranchingCandidates =
                             strongBranching;
+                        first.learnedFallbackDepth = fallbackDepth;
                     }
 
                     MISBenchmarkResult firstResult;
@@ -382,6 +398,7 @@ int main(int argc, char* argv[])
                 {
                     config.learnedModelPath = modelPath;
                     config.learnedStrongBranchingCandidates = strongBranching;
+                    config.learnedFallbackDepth = fallbackDepth;
                 }
 
                 MISBenchmarkResult result;

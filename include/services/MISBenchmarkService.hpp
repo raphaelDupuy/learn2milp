@@ -53,6 +53,11 @@ struct MISBenchmarkConfig
     // for every other rule.
     int learnedStrongBranchingCandidates = 0;
 
+    // Depth below which the "mislearned" rule leaves the nodes to SCIP's
+    // next branching rule, relpscost (0: none; see
+    // SCIPsetMISLearnedFallbackDepth()). Must be 0 for every other rule.
+    int learnedFallbackDepth = 0;
+
     MISBenchmarkSettings settings = MISBenchmarkSettings::Study;
 
     /*
