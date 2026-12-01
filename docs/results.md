@@ -805,6 +805,31 @@ The learned rule explores half the nodes of `pscost` on every set and is faster 
 
 With SCIP's default settings, which separate cuts at the nodes, the learned rule keeps its lead over `relpscost` on every set (0.41 to 0.77 of its time, faster on 59 of the 60 runs). The lead shrinks on set cover (0.55 → 0.77 at 500 rows, 0.57 → 0.74 at 1,000), and at 500 rows the default settings slow the learned rule more than `relpscost` (2.26 against 1.62 times), where it has three times as many nodes on which to separate cuts. The default settings are 1.6 to 3.2 times slower than the study settings for both rules.
 
+### Headroom of imitation and strong branching near the root
+
+How many nodes would a perfect imitation of the expert save? `experiments/sc500/run_headroom.sh` runs the expert with and without its pruning ([Branching in SCIP](learning-to-branch.md#branching-in-scip)) on the 500-row test instances, SCIP seed 0, with the two models and `relpscost`; all 100 runs are solved:
+
+| Test, 500 rows | Nodes | Seconds |
+|---|---|---|
+| `relpscost` | 83 | 7.37 |
+| `mlp32` | 164 | 4.08 |
+| `mlp32_v5` | 159 | 4.16 |
+| expert (`misfullstrong`) | 78 | 30.2 |
+| expert without its pruning (`misfullstrong_nocutoff`) | 126 | 30.2 |
+
+A perfect imitation of the expert's choices would explore 0.80 of the nodes of `mlp32_v5` (95% interval 0.75 to 0.86, fewer on 19 of the 20 instances): a headroom of 20%, as on maximum independent set in the deployed settings ([Headroom of imitation in the deployed settings](#headroom-of-imitation-in-the-deployed-settings)), and at a size where most of the time is spent at the root. The expert's pruning makes 39% of its tree (ratio 0.61). `relpscost` explores fewer nodes than the expert's choices alone on 18 of the 20 instances, and fewer than the expert itself on 13: besides the pruning, its strong branching fixes a variable whenever one of its children is cut off, which the expert does not do.
+
+`experiments/sc500/run_fallback.sh` tries to keep these side effects where they count most: `relpscost` branches at the nodes of depth below D, and `mlp32_v5` below (`mis-benchmark --fallback-depth D`), SCIP seed 0, all runs solved, on the 500-row validation instances and on the 30 instances with 800 rows of the previous section. Ratios to the learned rule alone (D = 0), with 95% intervals for the times:
+
+| D | Validation, 500 rows: time | nodes | 800 rows: time | nodes |
+|---|---|---|---|---|
+| 1 (root only) | 1.13 (1.08–1.19) | 0.93 | 1.07 (1.05–1.09) | 1.00 |
+| 2 | 1.20 (1.13–1.28) | 0.86 | 1.11 (1.08–1.14) | 1.01 |
+| 4 | 1.44 (1.37–1.52) | 0.49 | 1.39 (1.33–1.46) | 0.91 |
+| 8 | 1.57 (1.48–1.66) | 0.33 | 1.58 (1.50–1.66) | 0.74 |
+
+Every hybrid is slower than the learned rule alone. Strong branching at the root and the first level costs 7 to 20% more time without making the trees significantly smaller; deeper, the trees shrink, towards those of `relpscost` at D = 8, but the strong branching costs more than the nodes it saves. As with strong branching on the model's first candidates on maximum independent set, the learned rule alone remains the fastest.
+
 ### The estimates of the children
 
 The estimates (features 58 to 66) are what strong branching measures, at first order: on the 994 usable validation nodes, their per-node rank correlation with the gain strong branching finds is 0.92 for the child at 0 and 0.90 for the child at 1, and their product with the strong branching score 0.73 (0.62 for the pseudo-cost score). Branching on the largest estimated score alone, without learning, picks the expert's candidate at 15.7% of the nodes (pseudo-cost score 10.1%, fractionality 3.3%), with a score ratio of 0.62 (`experiments/sc500/probe_estimates.py`). The perceptron gains less offline (validation accuracy 0.240 → 0.254), since the covering features already hold part of this information.
