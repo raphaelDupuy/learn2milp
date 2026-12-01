@@ -730,7 +730,7 @@ The rules ran in two sessions (`mlp32`, then `mlp32_dagger1` with `relpscost` ag
 
 ## Set cover
 
-The chain on set cover (`--problem setcover`, `experiments/sc500/`), with the generator of Gasse et al. (2019) used in the covering pilot: 1,000 columns, density 0.05, costs 1 to 100. The training (seeds 1 to 60), validation (61 to 80) and test (81 to 100) instances have 500 rows, the training size of Gasse et al.; instances with 1,000 rows measure the transfer to larger instances without retraining: the 20 of the pilot (seeds 1 to 20) and 30 more (seeds 21 to 50). The columns take the place of the vertices, in a graph without edges: the features of the graph are constant there, and the covering features ([learning-to-branch.md](learning-to-branch.md#1-features)) describe each column through its rows.
+The chain on set cover (`--problem setcover`, `experiments/sc500/`), with the generator of Gasse et al. (2019) used in the covering pilot: 1,000 columns, density 0.05, costs 1 to 100. The training (seeds 1 to 60), validation (61 to 80) and test (81 to 100) instances have 500 rows, the training size of Gasse et al.; instances with 1,000 rows measure the transfer to larger instances without retraining: the 20 of the pilot (seeds 1 to 20) and 30 more (seeds 21 to 50). 30 instances of each size from 400 to 1,000 rows (seeds 101 to 130) trace the curve along the size. The columns take the place of the vertices, in a graph without edges: the features of the graph are constant there, and the covering features ([learning-to-branch.md](learning-to-branch.md#1-features)) describe each column through its rows.
 
 The trees are very uneven at this size (`relpscost` needs from a few nodes to more than 10,000) and the expert makes about one node per second, so each collection stops after 300 nodes or 30 minutes (`experiments/sc500/build_dataset.sh`). 53 of the 60 training trees are complete; the training set has 5,465 samples, 3,428 of them usable, and took about an hour of computing.
 
@@ -762,7 +762,7 @@ Measured once, after the choice of the model on the validation instances (`exper
 | | `mlp32` | 3,103 | 35.3 | 1.13 | 0.61 |
 | | `mlp32_v5` | 2,786 | 33.6 | 1.00 | 0.58 |
 
-Both models are faster than `relpscost` on every run of both sets. On the test instances, the estimates of the children bring less than on the validation ones: `mlp32_v5` against `mlp32`, 0.97 of the nodes (95% interval 0.93 to 1.02) and 1.01 of the time (0.99 to 1.02), so part of the validation gain came from those instances. At the training size, the two models are equivalent.
+Both models are faster than `relpscost` on every run of both sets. On the test instances, the estimates of the children bring less than on the validation ones: `mlp32_v5` against `mlp32`, 0.97 of the nodes (95% interval 0.93 to 1.02) and 1.01 of the time (0.99 to 1.02), so part of the validation gain came from those instances.
 
 On the larger instances, the gain of the estimates was then measured on more runs, to check that it does not come from 20 instances and one SCIP seed: SCIP seeds 1 and 2 on the 20 instances of the pilot, and the 30 new instances with 3 seeds (`experiments/sc500/run_transfer_seeds.sh`, the two models interleaved in one session). With the runs above, 50 instances and 150 pairs of runs, all solved; ratios of `mlp32_v5` to `mlp32`, with 95% intervals over the instances:
 
@@ -773,7 +773,37 @@ On the larger instances, the gain of the estimates was then measured on more run
 | seeds 21–50, SCIP seeds 0–2 | 90 | 3,901, 40.2 | 3,533, 38.4 | 0.90 (0.87–0.94) | 0.955 (0.93–0.98) | 28 of 30 |
 | all | 150 | 3,540, 37.7 | 3,214, 36.1 | 0.90 (0.88–0.93) | 0.96 (0.94–0.98) | 42 of 50 |
 
-The gain holds for each SCIP seed and on the new instances: on 1,000-row instances, the estimates remove 10% of the nodes, on 46 of the 50 instances, and 4% of the time. The time gain is smaller because each node costs more: 0.46 ms of features and inference against 0.21 ms. The node ratio does not depend on the size of the tree: it is between 0.89 and 0.93 in each quarter of the runs sorted by tree size (below 1,100 nodes, up to 3,800, up to 7,000, beyond). What changes is the size of the instances (0.97 at 500 rows); why the estimates help more with more rows was not measured. `mlp32` explored the same trees in every session; its times varied by up to 6% between sessions.
+The gain holds for each SCIP seed and on the new instances: on these 50 instances, the estimates remove 10% of the nodes, on 46 of them, and 4% of the time. The time gain is smaller because each node costs more: 0.46 ms of features and inference against 0.21 ms. The node ratio does not depend on the size of the tree: it is between 0.89 and 0.93 in each quarter of the runs sorted by tree size (below 1,100 nodes, up to 3,800, up to 7,000, beyond). Nor does it depend on the size of the instances: on fresh instances of every size from 400 to 1,000 rows (next section), it lies between 0.90 and 0.95, and the test instances (0.97) and these 50 (0.90) are two draws on either side. `mlp32` explored the same trees in every session; its times varied by up to 6% between sessions.
+
+### Along the size
+
+`experiments/sc500/run_size_sweep.sh` measures the three rules from 400 to 1,000 rows by steps of 100, 1,000 columns, 30 new instances per size (generation seeds 101 to 130), SCIP seed 0, interleaved on each instance in one session; `experiments/sc500/size_curve.py` computes the means and the 95% bootstrap intervals over the instances, paired for the ratios. All 630 runs are solved. Ratios of the per-instance times and nodes:
+
+| Rows | `relpscost` nodes, seconds | `mlp32` / `relpscost`, time | `mlp32_v5` / `relpscost`, time | `mlp32_v5` / `relpscost`, nodes | `mlp32_v5` / `mlp32`, nodes | `mlp32_v5` / `mlp32`, time |
+|---|---|---|---|---|---|---|
+| 400 | 34, 3.88 | 0.64 (0.61–0.67) | 0.63 (0.60–0.67) | 4.36 | 0.94 (0.90–1.00) | 0.992 (0.977–1.007) |
+| 500 | 137, 7.11 | 0.59 (0.56–0.63) | 0.58 (0.55–0.62) | 2.99 | 0.92 (0.89–0.96) | 0.981 (0.964–0.999) |
+| 600 | 254, 10.8 | 0.54 (0.51–0.57) | 0.53 (0.50–0.56) | 1.72 | 0.93 (0.89–0.96) | 0.984 (0.966–1.001) |
+| 700 | 384, 14.7 | 0.52 (0.50–0.54) | 0.50 (0.48–0.53) | 1.44 | 0.90 (0.87–0.93) | 0.973 (0.959–0.986) |
+| 800 | 684, 22.2 | 0.53 (0.50–0.56) | 0.52 (0.50–0.55) | 1.37 | 0.93 (0.91–0.96) | 0.988 (0.970–1.005) |
+| 900 | 1,364, 35.1 | 0.55 (0.51–0.59) | 0.54 (0.50–0.57) | 1.11 | 0.91 (0.88–0.95) | 0.979 (0.956–1.002) |
+| 1,000 | 3,078, 59.4 | 0.60 (0.55–0.66) | 0.60 (0.54–0.66) | 1.02 | 0.94 (0.90–0.99) | 0.990 (0.961–1.027) |
+
+Both models are faster than `relpscost` at every size, and most at 600 to 900 rows (0.50 to 0.55 of its time). Their trees catch up with those of `relpscost` as the instances grow, from 4.4 times its nodes at 400 rows to as many at 1,000, but the time ratio rises again past 800 rows: the time per node of `relpscost` falls from 97 ms at 400 rows to 10 ms at 1,000, as its strong branching, done near the top of the tree, spreads over more nodes, while that of the learned rule falls from 22 to 8 ms. The estimates of the children remove 5 to 10% of the nodes at every size, with no trend, and 1 to 3% of the time, significant at 500 and 700 rows only.
+
+### pscost and SCIP's default settings
+
+The two checks of [Two more baselines](#two-more-baselines), on the covering problems (`experiments/covering/run_baselines.sh`): the test instances of the dominating set (`mlp32`) and of set cover (`mlp32_v5`), and the 20 set cover instances of the pilot with 1,000 rows, SCIP seed 0, five configurations interleaved on each instance, all 300 runs solved. Ratios of the per-instance times, with 95% bootstrap intervals, and of the nodes in brackets:
+
+| Set | learned / `pscost`, study | `pscost` / `relpscost`, study | learned / `relpscost`, study | learned / `relpscost`, default | default / study, `relpscost` | default / study, learned |
+|---|---|---|---|---|---|---|
+| dominating set | 0.58 (0.53–0.63) [0.43] | 0.83 (0.67–1.00) [1.56] | 0.48 (0.40–0.57) [0.66] | 0.41 (0.29–0.58) [0.59] | 3.16 | 2.71 |
+| set cover, 500 rows | 0.93 (0.87–1.00) [0.47] | 0.59 (0.56–0.63) [6.10] | 0.55 (0.52–0.59) [2.90] | 0.77 (0.74–0.80) [2.75] | 1.62 | 2.26 |
+| set cover, 1,000 rows | 0.66 (0.59–0.73) [0.48] | 0.87 (0.75–1.02) [2.10] | 0.57 (0.53–0.63) [1.01] | 0.74 (0.70–0.78) [1.02] | 1.62 | 2.08 |
+
+The learned rule explores half the nodes of `pscost` on every set and is faster on all 20 instances of the dominating set and of the 1,000-row set cover. On the 500-row set cover, it is only 7% faster (on 15 of the 20 instances): `pscost` alone already takes 0.59 of the time of `relpscost`, with trees six times larger. At the training size of set cover, most of the gain of the learned rule over `relpscost` is thus the strong branching it does not run; its choices count on the dominating set and on the larger set cover instances.
+
+With SCIP's default settings, which separate cuts at the nodes, the learned rule keeps its lead over `relpscost` on every set (0.41 to 0.77 of its time, faster on 59 of the 60 runs). The lead shrinks on set cover (0.55 → 0.77 at 500 rows, 0.57 → 0.74 at 1,000), and at 500 rows the default settings slow the learned rule more than `relpscost` (2.26 against 1.62 times), where it has three times as many nodes on which to separate cuts. The default settings are 1.6 to 3.2 times slower than the study settings for both rules.
 
 ### The estimates of the children
 
