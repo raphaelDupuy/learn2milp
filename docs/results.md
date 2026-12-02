@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, and the learned rule on the dominating set and on set cover.
+Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
 
 ## Erdős–Rényi G(125, 0.1)
 
@@ -639,7 +639,7 @@ This is more room than for the separators (1 to 7% for an oracle over five fixed
 | full strong branching (`fullstrong`) | 19 | 648 | 99 |
 | its choices only (`vanillafullstrong`) | 15 | ≥ 3,721 | 213 |
 
-`vanillafullstrong` makes the choices of full strong branching without its side effects: it fixes no variable when a child is infeasible and prunes no node. It is the tree that a perfect imitation of the expert's choices could reach. On the 15 instances all three rules solve, it explores 0.48 of the nodes of `relpscost` (geometric mean of the per-instance ratios), about the margin of the expert without pruning on G(125, 0.1), but with a wide spread: fewer nodes on 9 of the 15 instances only. The five instances it does not solve are the hardest, where it seems furthest ahead. On 8×8 instances, it explores more nodes than `relpscost` (1,138 against 470 on 5 instances). **Full strong branching explores 15 times fewer nodes than `relpscost`, but mostly through its side effects**, which no imitation of its choices recovers; strong branching on the first candidates of a learned rule can recover part of them.
+`vanillafullstrong` makes the choices of full strong branching; it was taken here as the tree that a perfect imitation of the expert's choices could reach. In its default setting, used in this pilot and the next ones, `idempotent = FALSE` still lets strong branching change the problem and its statistics. The collection expert works with `idempotent = TRUE`, which gives larger trees (see [Combinatorial auctions](#combinatorial-auctions)), so the margins of the pilots are optimistic. On the 15 instances all three rules solve, it explores 0.48 of the nodes of `relpscost` (geometric mean of the per-instance ratios), about the margin of the expert without pruning on G(125, 0.1), but with a wide spread: fewer nodes on 9 of the 15 instances only. The five instances it does not solve are the hardest, where it seems furthest ahead. On 8×8 instances, it explores more nodes than `relpscost` (1,138 against 470 on 5 instances). **Full strong branching explores 15 times fewer nodes than `relpscost`, but mostly through its side effects**, which no imitation of its choices recovers; strong branching on the first candidates of a learned rule can recover part of them.
 
 **A primal oracle.** The 20 instances are solved again from their optimal solution, given as the first incumbent (`--oracle`). `relpscost` then explores 1,843 nodes instead of 9,583, in 12.1 s instead of 40.8 s. With the optimum known, `vanillafullstrong` and `relpscost` make trees of the same size (906 and 855 nodes on the 16 instances solved by all rules, a per-instance ratio of 1.02): the lead of the expert's choices came from finding good schedules sooner, not from smaller proofs. Full strong branching keeps its side effects, 48 nodes. In its statistics, it is called 9 times per branched node on average (15 with the oracle): each time a child is infeasible, it fixes the variable, solves the LP again and starts over. It fixes 27 to 42 of the 450 order variables per node, against 0.1 for `relpscost`.
 
@@ -708,6 +708,8 @@ After the job shop, two covering problems, with the same test: does imitating fu
 **Set cover.** `relpscost` solves all 20 instances, 3,095 nodes and 71 s on average; full strong branching makes about one node per second and solves 11, its choices alone 8. The ratios are on these 8 instances (9 with the optimum), the easiest ones: `relpscost` needs 536 nodes on them. The optimum given first hardly changes the trees (0.95 of the nodes of `relpscost`): the search is all in the proof. The margin on the hardest instances is unknown.
 
 **Verdict.** Both problems keep the margin that the job shop lost with the primal oracle: a perfect imitation of the expert's choices would explore about a third of the nodes of `relpscost` on the dominating set and a quarter on set cover. The dominating set is the next problem for the chain: it is posed on the same graphs as maximum independent set, with one variable per vertex. On set cover, each node costs about 20 ms of LP with up to 1,000 candidates, so the features will have to stay cheap.
+
+These margins are optimistic: `vanillafullstrong` ran with `idempotent = FALSE`, which allows side effects of strong branching (see [Combinatorial auctions](#combinatorial-auctions)). The learned rules still beat `relpscost` in time on both problems.
 
 ## Dominating set
 
@@ -875,3 +877,39 @@ Four more ideas were measured, offline first (validation samples, 67 features):
 The covering features apply to the dominating set, whose rows are the closed neighbourhoods. Its samples, featurized again (`experiments/dom_er150/run_covering_features.sh`, expert and on-policy samples, validation instances, 3 seeds): the covering features raise the validation accuracy from 0.19 to 0.26 and remove 9% of the nodes and 8% of the time (ratios 0.91 and 0.92 to `mlp32_dagger1`, on 52 and 48 of the 60 runs); the estimates of the children add nothing more (0.97 and 0.98). Their cost is 0.1 ms per node.
 
 Maximum independent set has no covering rows, and its features already hold first-order estimates of the two children (`up_mass_change`, `down_room`). Their product, and a local dominance between neighbours, were measured offline on G(125, 0.1) (`experiments/er125_p01/probe_estimates.py`): their per-node rank correlations with the strong branching gains are 0.28 for the child at 0 and 0.72 for the child at 1, 0.21 for the score, the dominance holds for 0.1% of the candidates, and the perceptron does not change (validation accuracy 0.18). The LP of the edge formulation puts most variables at ½: it says little about a single vertex, and the gains of strong branching come from structures of higher order, cliques and odd cycles, that a first-order estimate does not see. Nothing was measured in SCIP.
+
+## Auction pilot
+
+The test of the covering pilot on combinatorial auctions, with the generator of Gasse et al. (2019) (`covering_pilot.py generate-cauctions`, `experiments/auction/run_pilot.sh`, results in `experiments/auction/results/pilot/`): maximize the total price of the accepted bids, with at most one accepted bid per item. 20 instances of 100 items and 500 bids, the training size of Gasse et al., and 20 of 200 items and 1,000 bids, in the settings of the covering pilot.
+
+At 100 × 500, `relpscost` needs 11 nodes, and `vanillafullstrong` explores more nodes than `relpscost` (1.76 [1.49, 2.12] per instance, 2.40 with the optimum given first): nothing to learn. At 200 × 1,000, `relpscost` needs 764 nodes (5 to 6,759) and 21 s; full strong branching explores 0.12 of its nodes, `vanillafullstrong` 0.31 [0.23, 0.43], fewer on 17 of the 20 instances. With the optimum given first: 0.09 and 0.29 [0.20, 0.44]. The margin survived the oracle, so the chain was trained at 200 × 1,000. The next section measures it again in the chain's settings: it is much smaller.
+
+## Combinatorial auctions
+
+The chain on combinatorial auctions (`--problem cauctions`, `experiments/ca200/`): 200 items and 1,000 bids, training seeds 1 to 60, validation 61 to 80, test 81 to 100, and 20 instances of 300 items and 1,500 bids (seeds 1 to 20) for the transfer without retraining. The bids are the vertices of their conflict graph (mean degree about 130), so the 44 features of the graph apply, and 17 packing features describe each bid through its items ([learning-to-branch.md](learning-to-branch.md#1-features)). Presolve may not aggregate bids: it merged two bids into one column or replaced a bid by a sum of others on about 7 instances in 100, and the chain needs one column per bid. `relpscost` takes the same time either way (0.98 on 5 instances).
+
+The collection stops at 300 nodes per instance: the expert takes about 0.8 s per node, with about 130 candidates. 40 of the 60 training instances and 16 of the 20 validation instances reach the limit; the samples cover 12,396 training nodes and 4,447 validation nodes. Two perceptrons with two hidden layers of 32, 20 epochs: `mlp32` on all the features, `mlp32_graph` without the packing features. They pick the expert's candidate at 28 and 27% of the validation nodes, and have it among their first five at 67 and 65%.
+
+**The expert's margin, measured again.** The collection expert is a copy of `vanillafullstrong` with `idempotent = TRUE`. The pilot ran `vanillafullstrong` with its default, `idempotent = FALSE`, which lets strong branching change the problem and its statistics. On three instances of the pilot, in its settings, `idempotent = TRUE` explores 103 nodes instead of 62, 214 instead of 149 and 97 instead of 94. The 20 instances of the pilot were solved again by `mis-benchmark`, with `relpscost` and with `misfullstrong_nocutoff` (the expert's choices without its pruning), SCIP seed 0 (`experiments/auction/results/recheck/`). Nodes of the expert's choices over those of `relpscost`:
+
+| Start | Shifted geometric means | Per instance [95%] | Fewer nodes | Instances with at least 100 nodes for `relpscost` |
+|---|---|---|---|---|
+| none | 846 → 621 (0.73) | 0.83 [0.64, 1.14] | 15/20 | 0.69 (18 instances) |
+| optimum | 555 → 499 (0.90) | 1.17 [0.85, 1.71] | 13/20 | 0.75 (15 instances) |
+
+With the optimum given first, the expert's choices save about a quarter of the nodes on the instances with real trees. On the easiest ones, `relpscost` closes the tree in 7 to 35 nodes with its strong branching at the root, which prunes, while the choices alone need 21 to 131. The margin is much smaller than the 0.29 of the pilot.
+
+**Validation, test and transfer.** Timed runs, one at a time, the configurations interleaved on each instance and SCIP seed (`experiments/ca200/run_benchmark.sh`), 3 SCIP seeds, all solved. Ratios to `relpscost` of the per-instance times and nodes, with 95% bootstrap intervals:
+
+| Set | Rule | Nodes | Seconds | Time ratio | Node ratio |
+|---|---|---|---|---|---|
+| validation | `relpscost` | 1,609 | 22.8 | 1 | 1 |
+| | `mlp32` | 1,465 | 13.1 | 0.57 [0.54, 0.60] | 0.94 [0.83, 1.10] |
+| | `mlp32_graph` | 1,623 | 13.5 | 0.59 [0.55, 0.62] | 1.04 [0.91, 1.22] |
+| test | `relpscost` | 1,022 | 18.5 | 1 | 1 |
+| | `mlp32` | 952 | 10.3 | 0.55 [0.52, 0.58] | 1.06 [0.83, 1.45] |
+| | `pscost` | 4,502 | 24.4 | 1.31 [1.16, 1.48] | 5.24 [3.91, 7.56] |
+| 300 × 1,500 | `relpscost` | 6,410 | 88.5 | 1 | 1 |
+| | `mlp32` | 5,914 | 61.8 | 0.70 [0.63, 0.77] | 0.92 [0.83, 1.01] |
+
+**The learned rule makes trees of the size of those of `relpscost` in a bit more than half its time.** It is faster on every validation and test instance. It chooses about as well as `relpscost` without paying for strong branching. `pscost`, which skips strong branching too, makes trees five times larger and is slower than `relpscost`; the learned rule takes 0.42 [0.38, 0.46] of its time and 0.20 of its nodes. On the test, the shifted mean and the per-instance ratio of the nodes disagree (952 against 1,022, but 1.06) because of the small trees, which `relpscost` closes fast. The packing features add little to those of the graph; `mlp32` was kept for the test on the validation. On the larger instances, the lead shrinks to 0.70 (faster on 19 of the 20 instances), as on Barabási–Albert graphs, and features and inference take 13% of the time instead of 8 to 9%.
