@@ -18,6 +18,7 @@ MISFeatureGraph MISAdjacency::view() const
     graph.vertex_row_offsets = numberOfRows > 0 ? vertexRowOffsets.data() : nullptr;
     graph.vertex_rows = numberOfRows > 0 ? vertexRows.data() : nullptr;
     graph.objective = numberOfRows > 0 ? objective.data() : nullptr;
+    graph.rows_are_packing = rowsArePacking ? 1 : 0;
 
     return graph;
 }

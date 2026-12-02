@@ -74,7 +74,8 @@ The experiments on MIS and the JSSP pilot are done. The minimum dominating set a
 - an interactive menu to try rules and models and to inspect datasets (`learn2milp`);
 - the job shop: Taillard's generator (`jssp-generator`), the `.jsp` format, the disjunctive model, and the pilot scripts (`experiments/jssp/pilot/`);
 - the minimum dominating set on the same graphs (`--problem dominating` in the collector and the benchmark), after a pilot on dominating set and set cover (`experiments/covering/`);
-- set cover (`--problem setcover`, OR-Library `.scp` files), with features computed from the covering rows, shared with the dominating set.
+- set cover (`--problem setcover`, OR-Library `.scp` files), with features computed from the covering rows, shared with the dominating set;
+- combinatorial auctions (`--problem cauctions`, `.cauc` files), posed on the conflict graph of the bids, with features computed from the packing rows (the items).
 
 ### Results on MIS
 

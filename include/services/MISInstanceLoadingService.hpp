@@ -22,7 +22,7 @@ bool loadMISInstance(
 
 // Loads an instance of the given problem: a .mis file and its metadata
 // (loadMISInstance()) for the problems posed on a graph, a .scp file for
-// the set cover.
+// the set cover, a .cauc file for the combinatorial auction.
 bool loadProblemInstance(
     ProblemType type,
     const std::filesystem::path& instancePath,

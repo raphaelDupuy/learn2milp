@@ -102,8 +102,9 @@ extern "C" {
  * Covering features, for problems whose constraints are covering rows
  * (sum of x_u over the vertices u of the row >= 1): the dominating set,
  * whose rows are the closed neighbourhoods, and the set cover, whose
- * vertices are the columns. They are 0 when the graph has no rows (the
- * MIS). Notation for the candidate v:
+ * vertices are the columns. They are 0 when the graph has no covering
+ * rows (the MIS, the combinatorial auction). Notation for the candidate
+ * v:
  *
  *   c_v    objective coefficient of v
  *   R      rows containing v
@@ -172,19 +173,75 @@ extern "C" {
  *                                       u < v, is in every row of open
  *                                       (1 when open is empty), else 0
  *
+ * Packing features, for problems whose constraints are packing rows
+ * (sum of x_u over the vertices u of the row <= 1): the combinatorial
+ * auction, whose rows are the items and whose graph is the conflict
+ * graph (two bids are adjacent when they share an item). They are 0 when
+ * the rows are covering rows or there are none, and the covering
+ * features are 0 when the rows are packing rows. Notation for the
+ * candidate v:
+ *
+ *   p_v    objective coefficient of v (its price)
+ *   P      largest p_u over all vertices
+ *   R      rows containing v
+ *   a_r    LP activity of row r: sum of x_u over its vertices
+ *
+ *   67 profit                           p_v / P
+ *   68 profit_relative                  p_v / largest p_u among candidates
+ *   69 profit_rank                      share of the candidates with a
+ *                                       smaller p_v
+ *   70 packing_rows                     |R|
+ *   71 profit_per_row_rank              share of the candidates with a
+ *                                       smaller p_v / max(1, |R|), the
+ *                                       ratio of the greedy heuristic
+ *   72 saturated_rows                   rows r of R with a_r >= 1 (within
+ *                                       the tight tolerance)
+ *   73 row_slack_min                    smallest max(0, 1 - a_r) over R
+ *                                       (0 if R is empty)
+ *   74 row_share_min                    smallest x / a_r over R (0 if R
+ *                                       is empty)
+ *   75 row_share_mean                   mean of x / a_r over R
+ *   76 row_fractional_mean              mean number of candidates in the
+ *                                       rows of R
+ *   77 up_lost_profit                   sum of p_u x_u over N, / P: profit
+ *                                       of the neighbours, lost at first
+ *                                       order when x is set to 1
+ *   78 up_net_loss                      (sum of p_u x_u over N
+ *                                       - p_v (1 - x)) / P: decrease of
+ *                                       the objective at first order when
+ *                                       x is set to 1
+ *   79 down_refill_profit               largest p_u g_u over the free
+ *                                       vertices u of N with x_u < 1, / P
+ *                                       (0 if none), where g_u, the room
+ *                                       of u when x is set to 0, is the
+ *                                       smallest of 1 - x_u and of
+ *                                       1 - a_r over the rows r of u, plus
+ *                                       x for the rows of R, at least 0
+ *   80 down_net_loss                    p_v x / P - down_refill_profit:
+ *                                       decrease of the objective at first
+ *                                       order when x is set to 0 and one
+ *                                       neighbour takes its room
+ *   81 packing_estimated_score          max(down_net_loss, e) *
+ *                                       max(up_net_loss, e), e = 1e-6
+ *   82 packing_estimated_score_rank     share of the candidates with a
+ *                                       smaller packing_estimated_score
+ *   83 lp_profit_share                  p_v x / sum of p_u x_u over all
+ *                                       vertices (0 if the sum is 0)
+ *
  * Features 15 to 17, 42 and 43 are the same for every candidate of a
  * node. Features 0 to 17 are feature set version 1, 18 to 29 version 2,
- * 30 to 43 version 3, 44 to 57 version 4 and 58 to 66 version 5: their
- * definition must not change, since models may use any subset of the
- * features.
+ * 30 to 43 version 3, 44 to 57 version 4, 58 to 66 version 5 and 67 to
+ * 83 version 6: their definition must not change, since models may use
+ * any subset of the features.
  */
 
-#define MIS_BRANCHING_FEATURE_SET_VERSION 5
-#define MIS_BRANCHING_FEATURE_COUNT 67
+#define MIS_BRANCHING_FEATURE_SET_VERSION 6
+#define MIS_BRANCHING_FEATURE_COUNT 84
 
 /* Features computed from the graph alone: the first ones. The covering
- * features follow them. */
+ * features follow them, then the packing features. */
 #define MIS_BRANCHING_GRAPH_FEATURE_COUNT 44
+#define MIS_BRANCHING_COVERING_FEATURE_END 67
 
 /* Smallest pseudo-cost gain used in pseudocost_score. */
 #define MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON 1e-6
@@ -217,6 +274,8 @@ typedef struct
      * vertex_rows[vertex_row_offsets[v]] ...
      * vertex_rows[vertex_row_offsets[v + 1] - 1], both without
      * duplicates. objective has one coefficient per vertex, all positive.
+     * The rows are covering rows (>= 1), or packing rows (<= 1) when
+     * rows_are_packing is non-zero.
      */
     int number_of_rows;
     const int* row_offsets;        /* number_of_rows + 1 entries */
@@ -224,6 +283,7 @@ typedef struct
     const int* vertex_row_offsets; /* number_of_vertices + 1 entries */
     const int* vertex_rows;
     const double* objective;
+    int rows_are_packing;
 } MISFeatureGraph;
 
 #define MIS_ADJACENCY_MATRIX_ROW_BYTES(n) (((n) + 7) / 8)
@@ -290,8 +350,8 @@ int MIScomputeBranchingFeatures(
 /*
  * The same, computing at least the first count features: the blocks of
  * features that all lie at or beyond count (the covering features, 44 to
- * 57, and the estimates of the children, 58 to 66) are skipped and left at
- * 0. The features below count are those MIScomputeBranchingFeatures()
+ * 57, the estimates of the children, 58 to 66, and the packing features,
+ * 67 to 83) are skipped and left at 0. The features below count are those MIScomputeBranchingFeatures()
  * computes, bit for bit. A model only needs MISbranchingModelFeaturePrefix()
  * of them.
  */

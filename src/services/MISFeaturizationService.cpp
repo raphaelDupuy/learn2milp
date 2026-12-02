@@ -178,17 +178,36 @@ std::ifstream openInput(const std::filesystem::path& path)
 
 } // namespace
 
-std::string misFeatureTableHeader(bool coveringFeatures)
+namespace
+{
+// Indices of the features written to the table: those of the graph, then
+// the covering or the packing ones.
+std::vector<int> writtenFeatureIndices(bool coveringFeatures, bool packingFeatures)
+{
+    std::vector<int> written;
+
+    for (int f = 0; f < MIS_BRANCHING_FEATURE_COUNT; ++f)
+    {
+        const bool covering = f >= MIS_BRANCHING_GRAPH_FEATURE_COUNT
+            && f < MIS_BRANCHING_COVERING_FEATURE_END;
+        const bool packing = f >= MIS_BRANCHING_COVERING_FEATURE_END;
+
+        if ((!covering || coveringFeatures) && (!packing || packingFeatures))
+            written.push_back(f);
+    }
+
+    return written;
+}
+} // namespace
+
+std::string misFeatureTableHeader(bool coveringFeatures, bool packingFeatures)
 {
     std::string header =
         "sample_index,candidate_position,vertex_id,"
         "node_cutoff,expert_selection_valid,evaluated,"
         "score,expert_rank,expert_selected";
 
-    const int written = coveringFeatures
-        ? MIS_BRANCHING_FEATURE_COUNT : MIS_BRANCHING_GRAPH_FEATURE_COUNT;
-
-    for (int f = 0; f < written; ++f)
+    for (const int f : writtenFeatureIndices(coveringFeatures, packingFeatures))
     {
         header += ',';
         header += MISbranchingFeatureName(f);
@@ -309,9 +328,10 @@ bool featurizeStrongBranchingSamples(
 
         const MISAdjacency adjacency = buildProblemAdjacency(problem);
         const MISFeatureGraph graph = adjacency.view();
-        const bool covering = adjacency.numberOfRows > 0;
-        const int writtenFeatures = covering
-            ? MIS_BRANCHING_FEATURE_COUNT : MIS_BRANCHING_GRAPH_FEATURE_COUNT;
+        const bool packing = adjacency.rowsArePacking;
+        const bool covering = adjacency.numberOfRows > 0 && !packing;
+        const std::vector<int> writtenFeatures =
+            writtenFeatureIndices(covering, packing);
 
         // From here on, the output file is removed on failure.
         OutputCleanup cleanup(temporaryPath);
@@ -324,7 +344,7 @@ bool featurizeStrongBranchingSamples(
             );
         }
 
-        output << misFeatureTableHeader(covering) << '\n';
+        output << misFeatureTableHeader(covering, packing) << '\n';
 
         MISFeaturizationResult counted;
 
@@ -499,7 +519,7 @@ bool featurizeStrongBranchingSamples(
             {
                 rows += labels[c];
 
-                for (int f = 0; f < writtenFeatures; ++f)
+                for (const int f : writtenFeatures)
                 {
                     rows += ',';
                     appendDouble(

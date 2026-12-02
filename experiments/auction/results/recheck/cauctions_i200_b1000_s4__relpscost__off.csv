@@ -1,0 +1,2 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+cauctions_i200_b1000_s4.cauc,1000,384,study,relpscost,0,OPTIMAL,1,2228,158448,43.3478,15548.4,15548.4,15960.6,15901.9,42,0,0,0,0,0,0,cauctions

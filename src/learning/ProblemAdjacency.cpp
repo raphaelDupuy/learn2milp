@@ -3,13 +3,16 @@
 MISAdjacency buildProblemAdjacency(const ProblemInstance& instance)
 {
     MISAdjacency adjacency = buildMISAdjacency(instance.graph);
-    const std::vector<std::vector<int>> rows = coveringRows(instance);
+    const std::vector<std::vector<int>> packing = packingRows(instance);
+    const std::vector<std::vector<int>> rows =
+        packing.empty() ? coveringRows(instance) : packing;
     const int n = instance.graph.n;
 
     if (rows.empty())
         return adjacency;
 
     adjacency.numberOfRows = static_cast<int>(rows.size());
+    adjacency.rowsArePacking = !packing.empty();
     adjacency.rowOffsets.assign(rows.size() + 1, 0);
     adjacency.vertexRowOffsets.assign(n + 1, 0);
 

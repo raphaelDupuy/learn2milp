@@ -13,6 +13,8 @@ A job-shop instance is `NAME.jsp`, in the format of the OR-Library and of the pu
 
 A set cover instance is `NAME.scp`, in the format of the OR-Library (Beasley): the numbers of rows and columns, the cost of every column, then for every row the number of columns that cover it followed by those columns, numbered from 1 (`include/io/SetCoverInstanceIO.hpp`). The chain treats the columns as the vertices of a graph without edges. `experiments/covering/pilot/covering_pilot.py generate-setcover` writes instances from the generator of Gasse et al. (2019).
 
+A combinatorial auction instance is `NAME.cauc`, in the same layout, the items taking the place of the rows and the bids of the columns: the numbers of items and bids, the price of every bid, then for every item the number of bids that ask for it followed by those bids, numbered from 1 (`include/io/CombinatorialAuctionInstanceIO.hpp`). The model maximizes the total price of the accepted bids, with at most one accepted bid per item. The chain treats the bids as the vertices of their conflict graph, two bids being adjacent when they ask for a common item. `covering_pilot.py generate-cauctions` writes instances from the generator of Gasse et al. (2019).
+
 ## Strong branching samples
 
 For an instance `NAME.mis`, `mis-collector` writes three files to the output directory:
@@ -49,7 +51,7 @@ Main columns of the candidate table:
 - `expert_selected`: 1 for the candidate the expert branched on;
 - `pseudocost_down`, `pseudocost_up`, `pseudocost_count_*`, `inferences_*`, `cutoffs_*`, `conflict_score`: what the search has learned about the vertex before the node is branched, as kept by SCIP. Strong branching does not change these statistics: a rule without strong branching sees the same kind of values.
 
-The metadata also names the problem (`problem`: `mis`, `dominating` or `setcover`) and, for set cover, its number of rows (`number_of_rows`); `number_of_vertices` is then the number of columns. On-policy collections (`--policy-model`) have the same tables. Their metadata records the model (`branching_policy`, `policy_model`), the number of branching decisions it took and how many of them agree with the expert (`policy_decisions`, `policy_expert_agreements`).
+The metadata also names the problem (`problem`: `mis`, `dominating`, `setcover` or `cauctions`) and, for set cover and the combinatorial auction, its number of rows or items (`number_of_rows`); `number_of_vertices` is then the number of columns or bids. On-policy collections (`--policy-model`) have the same tables. Their metadata records the model (`branching_policy`, `policy_model`), the number of branching decisions it took and how many of them agree with the expert (`policy_decisions`, `policy_expert_agreements`).
 
 Conventions:
 
@@ -74,7 +76,7 @@ samples = candidates.merge(nodes, on=["sample_index", "node_id"])
 
 ## Training tables
 
-`mis-featurizer` writes `NAME.sb.features.csv`, one row per candidate: `sample_index`, `candidate_position`, `vertex_id`, `node_cutoff`, `expert_selection_valid`, `evaluated`, the expert's answer (`score`, `expert_rank`, `expert_selected`), then one column per feature, named after the feature (see [learning-to-branch.md](learning-to-branch.md#1-features)). The covering features are only written for the dominating set and set cover. The format is documented in `include/services/MISFeaturizationService.hpp`.
+`mis-featurizer` writes `NAME.sb.features.csv`, one row per candidate: `sample_index`, `candidate_position`, `vertex_id`, `node_cutoff`, `expert_selection_valid`, `evaluated`, the expert's answer (`score`, `expert_rank`, `expert_selected`), then one column per feature, named after the feature (see [learning-to-branch.md](learning-to-branch.md#1-features)). The covering features are only written for the dominating set and set cover, the packing features for the combinatorial auction. The format is documented in `include/services/MISFeaturizationService.hpp`.
 
 ## Benchmark results
 

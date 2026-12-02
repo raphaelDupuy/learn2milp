@@ -70,7 +70,24 @@ static const char* const FEATURE_NAMES[MIS_BRANCHING_FEATURE_COUNT] = {
     "estimated_score",
     "estimated_score_rank",
     "lp_cost_share",
-    "dominated"
+    "dominated",
+    "profit",
+    "profit_relative",
+    "profit_rank",
+    "packing_rows",
+    "profit_per_row_rank",
+    "saturated_rows",
+    "row_slack_min",
+    "row_share_min",
+    "row_share_mean",
+    "row_fractional_mean",
+    "up_lost_profit",
+    "up_net_loss",
+    "down_refill_profit",
+    "down_net_loss",
+    "packing_estimated_score",
+    "packing_estimated_score_rank",
+    "lp_profit_share"
 };
 
 enum
@@ -141,8 +158,30 @@ enum
     F_ESTIMATED_SCORE,
     F_ESTIMATED_SCORE_RANK,
     F_LP_COST_SHARE,
-    F_DOMINATED
+    F_DOMINATED,
+    F_PROFIT,
+    F_PROFIT_RELATIVE,
+    F_PROFIT_RANK,
+    F_PACKING_ROWS,
+    F_PROFIT_PER_ROW_RANK,
+    F_SATURATED_ROWS,
+    F_ROW_SLACK_MIN,
+    F_ROW_SHARE_MIN,
+    F_ROW_SHARE_MEAN,
+    F_ROW_FRACTIONAL_MEAN,
+    F_UP_LOST_PROFIT,
+    F_UP_NET_LOSS,
+    F_DOWN_REFILL_PROFIT,
+    F_DOWN_NET_LOSS,
+    F_PACKING_ESTIMATED_SCORE,
+    F_PACKING_ESTIMATED_SCORE_RANK,
+    F_LP_PROFIT_SHARE
 };
+
+/* Fails to compile when the indices and the counts disagree. */
+typedef char feature_indices_match_counts[
+    (F_PROFIT == MIS_BRANCHING_COVERING_FEATURE_END
+        && F_LP_PROFIT_SHARE + 1 == MIS_BRANCHING_FEATURE_COUNT) ? 1 : -1];
 
 double MISbranchingObjectiveGap(
     double lp_objective,
@@ -593,6 +632,217 @@ int computeBranchEstimates(
     return 0;
 }
 
+/* Profit over rows (at least one) of a candidate's features. */
+static
+double packingGreedyRatio(const double* row)
+{
+    return row[F_PROFIT] / (row[F_PACKING_ROWS] > 1.0 ? row[F_PACKING_ROWS] : 1.0);
+}
+
+/* Packing features (67 to 83) of every candidate, from the LP value of
+ * every vertex; 0 without packing rows or with count <= 67. Returns 0, or
+ * 1 if memory runs out. */
+static
+int computePackingFeatures(
+    const MISFeatureGraph* graph,
+    const MISBranchingNode* node,
+    const double* lp_values,
+    double* features,
+    int count
+)
+{
+    const MISVertexState* states = node->vertex_states;
+    const double* price = graph->objective;
+    const double tolerance = MIS_BRANCHING_FEATURE_TIGHT_TOLERANCE;
+    const int number_of_candidates = node->number_of_candidates;
+    const int rows = graph->number_of_rows;
+    const int n = graph->number_of_vertices;
+    double max_price = 0.0;
+    double max_candidate_price = 0.0;
+    double lp_profit = 0.0;
+    double* activity;
+    int* fractional_count;
+    int* row_stamp;
+    void* memory;
+    int c;
+    int r;
+    int v;
+    int f;
+
+    if( graph->number_of_rows == 0 || !graph->rows_are_packing
+        || count <= MIS_BRANCHING_COVERING_FEATURE_END )
+    {
+        for( c = 0; c < number_of_candidates; ++c )
+        {
+            double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+
+            for( f = MIS_BRANCHING_COVERING_FEATURE_END; f < MIS_BRANCHING_FEATURE_COUNT; ++f )
+                row[f] = 0.0;
+        }
+
+        return 0;
+    }
+
+    for( v = 0; v < n; ++v )
+    {
+        if( price[v] > max_price )
+            max_price = price[v];
+
+        lp_profit += price[v] * lp_values[v];
+    }
+
+    memory = malloc((size_t)rows * (sizeof(double) + 2 * sizeof(int)) + 1);
+
+    if( memory == NULL )
+        return 1;
+
+    activity = (double*)memory;
+    fractional_count = (int*)(activity + rows);
+    row_stamp = fractional_count + rows;
+
+    /* Per row, once per node: LP activity and candidates. */
+    for( r = 0; r < rows; ++r )
+    {
+        int i;
+
+        activity[r] = 0.0;
+        fractional_count[r] = 0;
+        row_stamp[r] = -1;
+
+        for( i = graph->row_offsets[r]; i < graph->row_offsets[r + 1]; ++i )
+        {
+            const int u = graph->row_vertices[i];
+
+            activity[r] += lp_values[u];
+
+            if( states[u] == MIS_VERTEX_FRACTIONAL )
+                ++fractional_count[r];
+        }
+    }
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        const double p = price[node->candidate_vertices[c]];
+
+        if( p > max_candidate_price )
+            max_candidate_price = p;
+    }
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        const int vertex = node->candidate_vertices[c];
+        const double value = lp_values[vertex];
+        const double p = price[vertex];
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        double slack_min = 0.0;
+        double share_min = 0.0;
+        double share_sum = 0.0;
+        double fractional_sum = 0.0;
+        double lost = 0.0;
+        double refill = 0.0;
+        int saturated = 0;
+        int number_of_rows = 0;
+        int k;
+        int e;
+
+        for( k = graph->vertex_row_offsets[vertex]; k < graph->vertex_row_offsets[vertex + 1]; ++k )
+        {
+            const int s = graph->vertex_rows[k];
+            const double slack = 1.0 - activity[s];
+            const double positive_slack = (slack > 0.0) ? slack : 0.0;
+            /* The candidate is in the row, so the activity is positive. */
+            const double share = value / activity[s];
+
+            row_stamp[s] = c;
+
+            if( number_of_rows == 0 || positive_slack < slack_min )
+                slack_min = positive_slack;
+
+            if( number_of_rows == 0 || share < share_min )
+                share_min = share;
+
+            ++number_of_rows;
+            share_sum += share;
+            fractional_sum += fractional_count[s];
+
+            if( activity[s] >= 1.0 - tolerance )
+                ++saturated;
+        }
+
+        /* Neighbours: the profit lost when the candidate goes to 1, and
+         * the best single refill when it goes to 0. */
+        for( e = graph->adjacency_offsets[vertex]; e < graph->adjacency_offsets[vertex + 1]; ++e )
+        {
+            const int u = graph->adjacency[e];
+            double room;
+            int m;
+
+            lost += price[u] * lp_values[u];
+
+            if( !isFreeState(states[u]) || lp_values[u] >= 1.0 - tolerance )
+                continue;
+
+            room = 1.0 - lp_values[u];
+
+            for( m = graph->vertex_row_offsets[u]; m < graph->vertex_row_offsets[u + 1]; ++m )
+            {
+                const int s = graph->vertex_rows[m];
+                const double row_room = 1.0 - activity[s] + (row_stamp[s] == c ? value : 0.0);
+
+                if( row_room < room )
+                    room = row_room;
+            }
+
+            if( room > 0.0 && price[u] * room > refill )
+                refill = price[u] * room;
+        }
+
+        row[F_PROFIT] = p / max_price;
+        row[F_PROFIT_RELATIVE] = p / max_candidate_price;
+        row[F_PACKING_ROWS] = (double)number_of_rows;
+        row[F_SATURATED_ROWS] = (double)saturated;
+        row[F_ROW_SLACK_MIN] = slack_min;
+        row[F_ROW_SHARE_MIN] = share_min;
+        row[F_ROW_SHARE_MEAN] = (number_of_rows > 0) ? share_sum / number_of_rows : 0.0;
+        row[F_ROW_FRACTIONAL_MEAN] =
+            (number_of_rows > 0) ? fractional_sum / number_of_rows : 0.0;
+        row[F_UP_LOST_PROFIT] = lost / max_price;
+        row[F_UP_NET_LOSS] = (lost - p * (1.0 - value)) / max_price;
+        row[F_DOWN_REFILL_PROFIT] = refill / max_price;
+        row[F_DOWN_NET_LOSS] = (p * value - refill) / max_price;
+        row[F_PACKING_ESTIMATED_SCORE] =
+            (row[F_DOWN_NET_LOSS] > MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON
+                ? row[F_DOWN_NET_LOSS] : MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON)
+            * (row[F_UP_NET_LOSS] > MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON
+                ? row[F_UP_NET_LOSS] : MIS_BRANCHING_FEATURE_PSEUDOCOST_EPSILON);
+        row[F_LP_PROFIT_SHARE] = (lp_profit > 0.0) ? p * value / lp_profit : 0.0;
+    }
+
+    rankColumn(features, number_of_candidates, F_PROFIT, F_PROFIT_RANK);
+    rankColumn(features, number_of_candidates, F_PACKING_ESTIMATED_SCORE,
+        F_PACKING_ESTIMATED_SCORE_RANK);
+
+    for( c = 0; c < number_of_candidates; ++c )
+    {
+        double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
+        const double ratio = packingGreedyRatio(row);
+        int smaller = 0;
+        int other;
+
+        for( other = 0; other < number_of_candidates; ++other )
+        {
+            if( packingGreedyRatio(features + (size_t)other * MIS_BRANCHING_FEATURE_COUNT)
+                < ratio )
+                ++smaller;
+        }
+
+        row[F_PROFIT_PER_ROW_RANK] = (double)smaller / (double)number_of_candidates;
+    }
+
+    free(memory);
+    return 0;
+}
+
 /* Covering features (44 to 66) of every candidate, from the LP value of
  * every vertex; with count <= 58, the estimates of the children (58 to 66)
  * are not computed and left at 0. Returns 0, or 1 if memory runs out. */
@@ -621,13 +871,14 @@ int computeCoveringFeatures(
     int v;
     int f;
 
-    if( graph->number_of_rows == 0 || count <= MIS_BRANCHING_GRAPH_FEATURE_COUNT )
+    if( graph->number_of_rows == 0 || graph->rows_are_packing
+        || count <= MIS_BRANCHING_GRAPH_FEATURE_COUNT )
     {
         for( c = 0; c < number_of_candidates; ++c )
         {
             double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
 
-            for( f = MIS_BRANCHING_GRAPH_FEATURE_COUNT; f < MIS_BRANCHING_FEATURE_COUNT; ++f )
+            for( f = MIS_BRANCHING_GRAPH_FEATURE_COUNT; f < MIS_BRANCHING_COVERING_FEATURE_END; ++f )
                 row[f] = 0.0;
         }
 
@@ -778,7 +1029,7 @@ int computeCoveringFeatures(
         {
             double* row = features + (size_t)c * MIS_BRANCHING_FEATURE_COUNT;
 
-            for( f = F_DOWN_REPLACEMENT_COST; f < MIS_BRANCHING_FEATURE_COUNT; ++f )
+            for( f = F_DOWN_REPLACEMENT_COST; f < MIS_BRANCHING_COVERING_FEATURE_END; ++f )
                 row[f] = 0.0;
         }
     }
@@ -1235,5 +1486,8 @@ int MIScomputeBranchingFeaturePrefix(
             (double)smaller_pseudocost_score / (double)number_of_candidates;
     }
 
-    return computeCoveringFeatures(graph, node, lp_values, features, count);
+    if( computeCoveringFeatures(graph, node, lp_values, features, count) != 0 )
+        return 1;
+
+    return computePackingFeatures(graph, node, lp_values, features, count);
 }

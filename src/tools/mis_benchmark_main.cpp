@@ -31,16 +31,19 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "      [--strong-branching K] [--fallback-depth D]\n"
         << "      [--node-log-dir DIR]"
         << " [--statistics-dir DIR]\n"
-        << "      [--primal-oracle on|off] [--problem mis|dominating|setcover]\n\n"
+        << "      [--primal-oracle on|off]\n"
+        << "      [--problem mis|dominating|setcover|cauctions]\n\n"
         << "Solves every instance of a directory with each branching\n"
         << "rule and each SCIP seed, one run at a time, and writes one CSV\n"
         << "row per run.\n\n"
         << "Options:\n"
         << "  --instances   Directory containing the instances: .mis\n"
-        << "                files, or .scp files for the set cover\n"
+        << "                files, .scp files for the set cover, .cauc\n"
+        << "                files for the combinatorial auction\n"
         << "  --problem     Problem to solve: mis, maximum independent set\n"
         << "                of each graph (default), dominating, minimum\n"
-        << "                dominating set of each graph, or setcover\n"
+        << "                dominating set of each graph, setcover, or\n"
+        << "                cauctions, combinatorial auction\n"
         << "  --rules       Comma-separated branching rules: SCIP rules such\n"
         << "                as relpscost, pscost, vanillafullstrong, or\n"
         << "                misfullstrong (the data collection expert),\n"
@@ -418,8 +421,9 @@ int main(int argc, char* argv[])
                     << name << ','
                     << loaded.graph.n << ','
                     << (problem == ProblemType::SetCover
-                        ? loaded.setCover.rows.size()
-                        : loaded.graph.edges.size()) << ','
+                            || problem == ProblemType::CombinatorialAuction
+                        ? numberOfConstraints(loaded)
+                        : static_cast<long long>(loaded.graph.edges.size())) << ','
                     << settingsLabel << ','
                     << rule << ','
                     << seed << ','

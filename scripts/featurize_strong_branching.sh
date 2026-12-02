@@ -7,8 +7,8 @@
 #   scripts/featurize_strong_branching.sh FEATURIZER INSTANCE_DIR SAMPLES_DIR OUTPUT_DIR [JOBS]
 #
 #   FEATURIZER    path of the mis-featurizer executable
-#   INSTANCE_DIR  directory containing the instances (.mis, or .scp for
-#                 the set cover)
+#   INSTANCE_DIR  directory containing the instances (.mis, .scp for the
+#                 set cover, .cauc for the combinatorial auction)
 #   SAMPLES_DIR   directory containing the collected .sb.* files
 #   OUTPUT_DIR    directory receiving the .sb.features.csv files
 #   JOBS          instances processed in parallel (default 4)
@@ -70,12 +70,12 @@ export FEATURIZER SAMPLES_DIR OUTPUT_DIR
 
 FAILED=0
 
-find "$INSTANCE_DIR" -maxdepth 1 \( -name '*.mis' -o -name '*.scp' \) -print0 |
+find "$INSTANCE_DIR" -maxdepth 1 \( -name '*.mis' -o -name '*.scp' -o -name '*.cauc' \) -print0 |
     sort -z |
     xargs -0 -P "$JOBS" -I {} bash -c 'featurize_one "$1"' _ {} ||
     FAILED=1
 
-TOTAL="$(find "$INSTANCE_DIR" -maxdepth 1 \( -name '*.mis' -o -name '*.scp' \) | wc -l)"
+TOTAL="$(find "$INSTANCE_DIR" -maxdepth 1 \( -name '*.mis' -o -name '*.scp' -o -name '*.cauc' \) | wc -l)"
 DONE="$(find "$OUTPUT_DIR" -maxdepth 1 -name '*.sb.features.csv' | wc -l)"
 
 echo "Feature tables: $DONE of $TOTAL instances in $OUTPUT_DIR"

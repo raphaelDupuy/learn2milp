@@ -21,14 +21,15 @@ void printUsage(const char* program, std::ostream& out = std::cerr)
         << "Turns the strong branching samples collected on one instance\n"
         << "into a training table with one row per branching candidate.\n\n"
         << "Options:\n"
-        << "  --instance     Path of the instance: .mis, or .scp for a\n"
-        << "                 set cover\n"
+        << "  --instance     Path of the instance: .mis, .scp for a set\n"
+        << "                 cover, .cauc for a combinatorial auction\n"
         << "  --samples-dir  Directory containing NAME.sb.nodes.csv,\n"
         << "                 NAME.sb.candidates.csv and NAME.sb.meta\n"
         << "  --output-dir   Directory receiving NAME.sb.features.csv\n\n"
         << "The problem is the one the collection metadata names (mis\n"
         << "when it names none). The covering features are written for\n"
-        << "the dominating set and the set cover only.\n"
+        << "the dominating set and the set cover only, the packing\n"
+        << "features for the combinatorial auction only.\n"
         << "  -h, --help     Show this help and exit\n";
 }
 

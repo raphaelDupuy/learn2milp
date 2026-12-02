@@ -64,8 +64,12 @@ bool countUsableMISStrongBranchingSamples(
 
 // Header row of the feature table, without the trailing line break. The
 // covering features (learning/MISBranchingFeatures.h) are only written
-// for the problems that have covering rows.
-std::string misFeatureTableHeader(bool coveringFeatures = false);
+// for the problems that have covering rows, and the packing features for
+// those that have packing rows.
+std::string misFeatureTableHeader(
+    bool coveringFeatures = false,
+    bool packingFeatures = false
+);
 
 /*
  * Reads the node and candidate tables written by the data collection for

@@ -20,8 +20,10 @@ struct MISAdjacency
     // empty above MIS_ADJACENCY_MATRIX_MAX_VERTICES vertices.
     std::vector<unsigned char> matrix;
 
-    // Covering rows, in the form of MISFeatureGraph (empty for none).
+    // Covering or packing rows, in the form of MISFeatureGraph (empty for
+    // none).
     int numberOfRows = 0;
+    bool rowsArePacking = false;
     std::vector<int> rowOffsets;
     std::vector<int> rowVertices;
     std::vector<int> vertexRowOffsets;
@@ -40,7 +42,7 @@ constexpr int MIS_ADJACENCY_MATRIX_MAX_VERTICES = 8192;
 // rows.
 MISAdjacency buildMISAdjacency(const MISInstance& instance);
 
-// The graph of the problem, with its covering rows (coveringRows()) and
-// objective coefficients. The instance must be valid (see
+// The graph of the problem, with its covering rows (coveringRows()) or
+// packing rows (packingRows()) and objective coefficients. The instance must be valid (see
 // validateProblemInstance()).
 MISAdjacency buildProblemAdjacency(const ProblemInstance& instance);

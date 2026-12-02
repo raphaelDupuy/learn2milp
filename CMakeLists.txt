@@ -74,12 +74,14 @@ add_executable(learn2milp
     src/problems/MIS.cpp
     src/problems/Problem.cpp
     src/problems/SetCover.cpp
+    src/problems/CombinatorialAuction.cpp
     src/problems/DominatingSet.cpp
     src/generators/BarabasiAlbertGenerator.cpp
     src/generators/ErdosRenyiGenerator.cpp
     src/generators/MISGenerator.cpp
     src/io/MISInstanceIO.cpp
     src/io/SetCoverInstanceIO.cpp
+    src/io/CombinatorialAuctionInstanceIO.cpp
     src/services/MISGenerationService.cpp
     src/services/MISInstanceLoadingService.cpp
     src/services/MISSolvingService.cpp
@@ -157,9 +159,11 @@ add_executable(mis-collector
     src/problems/MIS.cpp
     src/problems/Problem.cpp
     src/problems/SetCover.cpp
+    src/problems/CombinatorialAuction.cpp
     src/problems/DominatingSet.cpp
     src/io/MISInstanceIO.cpp
     src/io/SetCoverInstanceIO.cpp
+    src/io/CombinatorialAuctionInstanceIO.cpp
     src/io/InstanceMetadataIO.cpp
     src/io/MISStrongBranchingSampleIO.cpp
     src/io/MISBranchingModelIO.cpp
@@ -182,9 +186,11 @@ add_executable(mis-benchmark
     src/problems/MIS.cpp
     src/problems/Problem.cpp
     src/problems/SetCover.cpp
+    src/problems/CombinatorialAuction.cpp
     src/problems/DominatingSet.cpp
     src/io/MISInstanceIO.cpp
     src/io/SetCoverInstanceIO.cpp
+    src/io/CombinatorialAuctionInstanceIO.cpp
     src/io/InstanceMetadataIO.cpp
     src/services/MISInstanceLoadingService.cpp
     src/io/MISBranchingModelIO.cpp
@@ -207,6 +213,7 @@ add_executable(mis-featurizer
     src/io/CsvReader.cpp
     src/io/MISInstanceIO.cpp
     src/io/SetCoverInstanceIO.cpp
+    src/io/CombinatorialAuctionInstanceIO.cpp
     src/io/InstanceMetadataIO.cpp
     src/io/MISStrongBranchingSampleIO.cpp
     src/learning/MISAdjacency.cpp
@@ -216,6 +223,7 @@ add_executable(mis-featurizer
     src/problems/Problem.cpp
     src/problems/MIS.cpp
     src/problems/SetCover.cpp
+    src/problems/CombinatorialAuction.cpp
     src/problems/DominatingSet.cpp
 )
 
@@ -262,6 +270,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/MISInstanceIO.cpp
@@ -314,6 +323,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/MISBranchingModelIO.cpp
@@ -352,6 +362,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/CsvReader.cpp
@@ -395,6 +406,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/MISInstanceIO.cpp
@@ -423,6 +435,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/BarabasiAlbertGenerator.cpp
         src/generators/ErdosRenyiGenerator.cpp
@@ -432,6 +445,7 @@ if(BUILD_TESTING)
         src/io/MISBranchingModelIO.cpp
         src/io/MISInstanceIO.cpp
         src/io/SetCoverInstanceIO.cpp
+        src/io/CombinatorialAuctionInstanceIO.cpp
         src/io/MISStrongBranchingSampleIO.cpp
         src/learning/MISAdjacency.cpp
         src/services/MISCollectionService.cpp
@@ -460,6 +474,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/BarabasiAlbertGenerator.cpp
         src/generators/ErdosRenyiGenerator.cpp
@@ -491,6 +506,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/MISInstanceIO.cpp
@@ -521,11 +537,13 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/io/CsvReader.cpp
         src/io/InstanceMetadataIO.cpp
         src/io/MISInstanceIO.cpp
         src/io/SetCoverInstanceIO.cpp
+        src/io/CombinatorialAuctionInstanceIO.cpp
         src/io/MISStrongBranchingSampleIO.cpp
         src/io/MISBranchingModelIO.cpp
         src/learning/MISAdjacency.cpp
@@ -548,6 +566,42 @@ if(BUILD_TESTING)
         NAME SetCover
         COMMAND test_SetCover
             ${PROJECT_BINARY_DIR}/test_set_cover
+    )
+
+    add_executable(test_CombinatorialAuction
+        tests/test_CombinatorialAuction.cpp
+        src/problems/MIS.cpp
+        src/problems/Problem.cpp
+        src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
+        src/problems/DominatingSet.cpp
+        src/io/CsvReader.cpp
+        src/io/InstanceMetadataIO.cpp
+        src/io/MISInstanceIO.cpp
+        src/io/SetCoverInstanceIO.cpp
+        src/io/CombinatorialAuctionInstanceIO.cpp
+        src/io/MISStrongBranchingSampleIO.cpp
+        src/io/MISBranchingModelIO.cpp
+        src/learning/MISAdjacency.cpp
+        src/learning/ProblemAdjacency.cpp
+        src/services/MISBenchmarkService.cpp
+        src/services/MISCollectionService.cpp
+        src/services/MISFeaturizationService.cpp
+        src/services/MISInstanceLoadingService.cpp
+        src/services/MISSolverSettings.cpp
+        src/services/SCIPStatusName.cpp
+    )
+
+    target_link_libraries(test_CombinatorialAuction
+        PRIVATE
+        mis_branching
+        mis_cutting
+    )
+
+    add_test(
+        NAME CombinatorialAuction
+        COMMAND test_CombinatorialAuction
+            ${PROJECT_BINARY_DIR}/test_combinatorial_auction
     )
 
     add_test(
@@ -613,10 +667,12 @@ if(BUILD_TESTING)
         src/services/MISInstanceLoadingService.cpp
         src/io/MISInstanceIO.cpp
         src/io/SetCoverInstanceIO.cpp
+        src/io/CombinatorialAuctionInstanceIO.cpp
         src/io/InstanceMetadataIO.cpp
         src/problems/Problem.cpp
         src/problems/MIS.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
     )
 
@@ -647,6 +703,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/learning/ProblemAdjacency.cpp
     )
@@ -672,6 +729,7 @@ if(BUILD_TESTING)
         src/problems/MIS.cpp
         src/problems/Problem.cpp
         src/problems/SetCover.cpp
+        src/problems/CombinatorialAuction.cpp
         src/problems/DominatingSet.cpp
         src/generators/ErdosRenyiGenerator.cpp
         src/io/MISInstanceIO.cpp

@@ -6,6 +6,7 @@
 
 #include "io/InstanceMetadataIO.hpp"
 #include "io/MISInstanceIO.hpp"
+#include "io/CombinatorialAuctionInstanceIO.hpp"
 #include "io/SetCoverInstanceIO.hpp"
 
 bool loadMISInstance(
@@ -87,6 +88,31 @@ bool loadProblemInstance(
     std::string& errorMessage
 )
 {
+    if (type == ProblemType::CombinatorialAuction)
+    {
+        std::ifstream file(instancePath);
+
+        if (!file.is_open())
+        {
+            errorMessage = "Unable to open combinatorial auction instance file: "
+                + instancePath.string();
+            return false;
+        }
+
+        CombinatorialAuctionInstance auction;
+
+        if (!readCombinatorialAuctionInstance(file, auction, errorMessage))
+        {
+            errorMessage = "Invalid combinatorial auction instance file '"
+                + instancePath.string() + "': " + errorMessage;
+            return false;
+        }
+
+        instance = ProblemInstance::fromAuction(std::move(auction));
+        errorMessage.clear();
+        return true;
+    }
+
     if (type != ProblemType::SetCover)
     {
         LoadedMISInstance loaded;
@@ -126,7 +152,13 @@ std::vector<std::filesystem::path> listProblemInstances(
     const std::filesystem::path& directory
 )
 {
-    return type == ProblemType::SetCover
-        ? listSetCoverInstances(directory)
-        : listMISInstances(directory);
+    switch (type)
+    {
+    case ProblemType::SetCover:
+        return listSetCoverInstances(directory);
+    case ProblemType::CombinatorialAuction:
+        return listCombinatorialAuctionInstances(directory);
+    default:
+        return listMISInstances(directory);
+    }
 }

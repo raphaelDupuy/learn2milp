@@ -8,7 +8,8 @@
 #
 #   COLLECTOR     path of the mis-collector executable
 #   INSTANCE_DIR  directory containing the instances: .mis files (and their
-#                 .meta), or .scp files for the set cover
+#                 .meta), .scp files for the set cover, .cauc files for the
+#                 combinatorial auction
 #   OUTPUT_DIR    directory receiving the .sb.* files
 #   JOBS          instances collected in parallel (default 4)
 #   TIME_LIMIT    solving time limit per instance, in seconds (default 3600)
@@ -16,8 +17,9 @@
 #                 (default: none, the search follows the expert)
 #
 # The environment variable PROBLEM chooses the problem: mis (default),
-# dominating or setcover. NODE_LIMIT, when set, stops each collection
-# after that many nodes (a truncated tree, still valid samples).
+# dominating, setcover or cauctions. NODE_LIMIT, when set, stops each
+# collection after that many nodes (a truncated tree, still valid
+# samples).
 #
 # The script can be interrupted and restarted: an instance whose .sb.meta
 # file already exists is skipped. The collected tables do not depend on
@@ -26,7 +28,7 @@
 set -euo pipefail
 
 if [[ $# -lt 3 || $# -gt 6 ]]; then
-    sed -n '3,25p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '3,27p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
 fi
 
@@ -41,6 +43,7 @@ NODE_LIMIT="${NODE_LIMIT:-}"
 
 case "$PROBLEM" in
     setcover) EXTENSION=scp ;;
+    cauctions) EXTENSION=cauc ;;
     *) EXTENSION=mis ;;
 esac
 

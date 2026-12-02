@@ -567,10 +567,11 @@ bool collectStrongBranchingSamples(
                 << "number_of_vertices " << instance.n << '\n'
                 << "number_of_edges " << instance.edges.size() << '\n';
 
-            if (problem.type == ProblemType::SetCover)
+            if (problem.type == ProblemType::SetCover
+                || problem.type == ProblemType::CombinatorialAuction)
             {
                 metadataFile << "number_of_rows "
-                             << problem.setCover.rows.size() << '\n';
+                             << numberOfConstraints(problem) << '\n';
             }
 
             metadataFile
