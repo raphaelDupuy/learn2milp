@@ -3,7 +3,8 @@
 # Measures branching rules on a set of combinatorial auction instances,
 # one run at a time, the configurations interleaved on every instance and
 # SCIP seed. A configuration is relpscost, pscost or a model of
-# experiments/ca200/models (run with the rule mislearned).
+# experiments/ca200/models (run with the rule mislearned); MODEL_D<k> runs
+# the model with relpscost at the nodes of depth below k (--fallback-depth).
 #
 # Windows is kept awake while the script runs; a run during which the
 # wall clock moved more than the uptime (the PC was suspended, and SCIP
@@ -15,14 +16,15 @@
 #   SET     a directory of data/instances/ca200 (valid, test, transfer300)
 #   SEEDS   SCIP seeds, for instance "0 1 2"
 #
-# Writes experiments/ca200/results/<SET>_<CONFIG>.csv and appends every
-# finished run to data/logs/ca200_benchmark.log (counter, time, config,
-# instance, seed, status, nodes, seconds). A run whose table row exists is
-# skipped. Do not run anything else meanwhile: the times are the result.
+# Writes <SET>_<CONFIG>.csv in experiments/ca200/results (or RESULTS_DIR)
+# and appends every finished run to data/logs/ca200_benchmark.log (counter,
+# time, config, instance, seed, status, nodes, seconds). A run whose table
+# row exists is skipped. Do not run anything else meanwhile: the times are
+# the result.
 set -euo pipefail
 
 if [[ $# -lt 3 ]]; then
-    sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//' >&2
+    sed -n '3,23p' "$0" | sed 's/^# \{0,1\}//' >&2
     exit 2
 fi
 
@@ -35,7 +37,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 BUILD_DIR="${BUILD_DIR:-$ROOT/cmake-build-release}"
 INSTANCES="$ROOT/data/instances/ca200/$SET"
 MODELS="$ROOT/experiments/ca200/models"
-RESULTS="$ROOT/experiments/ca200/results"
+RESULTS="${RESULTS_DIR:-$ROOT/experiments/ca200/results}"
 LOG="$ROOT/data/logs/ca200_benchmark.log"
 
 mkdir -p "$RESULTS" "$(dirname "$LOG")"
@@ -44,8 +46,9 @@ read -r -a seeds <<<"$SEEDS"
 TOTAL=$((${#instances[@]} * ${#seeds[@]} * ${#CONFIGS[@]}))
 
 for config in "${CONFIGS[@]}"; do
-    if [[ "$config" != relpscost && "$config" != pscost && ! -e "$MODELS/$config.model" ]]; then
-        echo "No model $MODELS/$config.model" >&2
+    model="${config%_D[0-9]*}"
+    if [[ "$config" != relpscost && "$config" != pscost && ! -e "$MODELS/$model.model" ]]; then
+        echo "No model $MODELS/$model.model" >&2
         exit 2
     fi
 done
@@ -86,6 +89,8 @@ for instance in "${instances[@]}"; do
             options=(--instances "$single" --problem cauctions --seeds "$seed" --output "$RESULTS/.run.csv")
             case "$config" in
                 relpscost | pscost) options+=(--rules "$config") ;;
+                *_D[0-9]*) options+=(--rules mislearned --model "$MODELS/${config%_D[0-9]*}.model"
+                                     --fallback-depth "${config##*_D}") ;;
                 *) options+=(--rules mislearned --model "$MODELS/$config.model") ;;
             esac
 

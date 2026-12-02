@@ -693,15 +693,19 @@ After the job shop, two covering problems, with the same test: does imitating fu
 | dominating set | none | `relpscost` | 20 | 1,375 | 6.4 | 1 |
 | | | `fullstrong` | 20 | 272 | 41.5 | 0.19 |
 | | | `vanillafullstrong` | 20 | 478 | 61.0 | 0.34 |
+| | | `vanillafullstrong`, `idempotent = TRUE` | 20 | 471 | 54.9 | 0.33 |
 | | optimum | `relpscost` | 20 | 782 | 5.5 | 1 |
 | | | `fullstrong` | 20 | 156 | 24.3 | 0.19 |
 | | | `vanillafullstrong` | 20 | 267 | 35.0 | 0.35 |
+| | | `vanillafullstrong`, `idempotent = TRUE` | 20 | 402 | 45.0 | 0.56 |
 | set cover | none | `relpscost` | 20 | 536 | 27.3 | 1 |
 | | | `fullstrong` | 11 | 74 | 118.6 | 0.13 |
 | | | `vanillafullstrong` | 8 | 151 | 171.7 | 0.28 |
+| | | `vanillafullstrong`, `idempotent = TRUE` | 7 | 217 | 235.9 | 0.58 |
 | | optimum | `relpscost` | 20 | 669 | 27.9 | 1 |
 | | | `fullstrong` | 14 | 76 | 122.8 | 0.11 |
 | | | `vanillafullstrong` | 9 | 152 | 174.9 | 0.23 |
+| | | `vanillafullstrong`, `idempotent = TRUE` | 7 | 200 | 224.0 | 0.53 |
 
 **Dominating set.** The choices of full strong branching alone explore fewer nodes than `relpscost` on all 20 instances (0.17 to 0.78 of them). The optimum given first halves the trees of every rule (`relpscost`: 0.48 of the nodes, per instance), and the margin of the choices stays the same, 0.35. On G(125, 0.1), the margin of the expert without pruning on maximum independent set was about 0.53. The root bound is 0.82 to 0.84 of the optimum.
 
@@ -709,7 +713,7 @@ After the job shop, two covering problems, with the same test: does imitating fu
 
 **Verdict.** Both problems keep the margin that the job shop lost with the primal oracle: a perfect imitation of the expert's choices would explore about a third of the nodes of `relpscost` on the dominating set and a quarter on set cover. The dominating set is the next problem for the chain: it is posed on the same graphs as maximum independent set, with one variable per vertex. On set cover, each node costs about 20 ms of LP with up to 1,000 candidates, so the features will have to stay cheap.
 
-These margins are optimistic: `vanillafullstrong` ran with `idempotent = FALSE`, which allows side effects of strong branching (see [Combinatorial auctions](#combinatorial-auctions)). The learned rules still beat `relpscost` in time on both problems.
+These margins are optimistic. `vanillafullstrong` ran with its default, `idempotent = FALSE`, which lets strong branching change the problem and its statistics; the collection expert works without these side effects (see [Combinatorial auctions](#combinatorial-auctions)). The rows `idempotent = TRUE` were measured later with the same limits; for set cover, their nodes are on the 7 instances these runs solve, which the other rules solve too. Without side effects and with the optimum given first, the choices of the expert explore 0.56 of the nodes of `relpscost` on the dominating set instead of 0.35, and 0.53 on set cover instead of 0.24 on the same 7 instances. Both problems keep a margin, smaller than the pilot said, and the learned rules beat `relpscost` in time on both. On set cover, half of the runs without side effects reach the limit of 900 s, so the margin on the hardest instances is still unknown.
 
 ## Dominating set
 
@@ -913,3 +917,12 @@ With the optimum given first, the expert's choices save about a quarter of the n
 | | `mlp32` | 5,914 | 61.8 | 0.70 [0.63, 0.77] | 0.92 [0.83, 1.01] |
 
 **The learned rule makes trees of the size of those of `relpscost` in a bit more than half its time.** It is faster on every validation and test instance. It chooses about as well as `relpscost` without paying for strong branching. `pscost`, which skips strong branching too, makes trees five times larger and is slower than `relpscost`; the learned rule takes 0.42 [0.38, 0.46] of its time and 0.20 of its nodes. On the test, the shifted mean and the per-instance ratio of the nodes disagree (952 against 1,022, but 1.06) because of the small trees, which `relpscost` closes fast. The packing features add little to those of the graph; `mlp32` was kept for the test on the validation. On the larger instances, the lead shrinks to 0.70 (faster on 19 of the 20 instances), as on Barabási–Albert graphs, and features and inference take 13% of the time instead of 8 to 9%.
+
+**`relpscost` near the root.** The learned rule loses nodes on the easiest instances, where the strong branching of `relpscost` at the root closes the tree early. The hybrid tried on set cover ([Headroom of imitation and strong branching near the root](#headroom-of-imitation-and-strong-branching-near-the-root)) hands the nodes of depth below D to `relpscost` (configurations `mlp32_D1` and `mlp32_D2` of `run_benchmark.sh`, results in `experiments/ca200/results/fallback/`). Validation instances, 3 SCIP seeds, the four configurations interleaved, all solved; ratios to the learned rule alone, with 95% intervals:
+
+| D | Time ratio | Node ratio |
+|---|---|---|
+| 1 (root only) | 1.07 [1.04, 1.10] | 0.92 [0.89, 0.97] |
+| 2 | 1.12 [1.09, 1.16] | 0.92 [0.87, 0.97] |
+
+The trees are 8% smaller, but strong branching at the top of the tree costs more than the nodes it saves: as on set cover, the learned rule alone remains the fastest. `relpscost` and the learned rule explore the same trees as in the first validation session, with the same time ratio (0.57).

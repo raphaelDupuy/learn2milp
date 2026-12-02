@@ -293,10 +293,14 @@ RULES = {
     "default": [],
     # Full strong branching, the expert of the MIS chain.
     "fullstrong": ["set branching fullstrong priority 1000000"],
-    # Full strong branching without its side effects (no domain reduction
-    # from an infeasible child, no node pruned): the tree an imitation of
-    # its choices could reach at best.
+    # The choices of full strong branching, in SCIP's default setting
+    # (idempotent FALSE): strong branching may still change the problem
+    # and its statistics.
     "vanillafullstrong": ["set branching vanillafullstrong priority 1000000"],
+    # The same without these side effects, as the collection expert: the
+    # tree an imitation of its choices could reach at best.
+    "vanillafullstrong_idempotent": ["set branching vanillafullstrong priority 1000000",
+                                     "set branching vanillafullstrong idempotent TRUE"],
     # Pseudo-costs without strong branching.
     "pscost": ["set branching pscost priority 1000000"],
 }

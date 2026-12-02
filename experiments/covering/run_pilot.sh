@@ -3,7 +3,8 @@
 # Covering pilot: minimum dominating set on G(150, 0.067) and set cover
 # 1000 x 1000 (density 0.05), 20 instances each. For each problem:
 #   1. relpscost, writing the best solution (the oracle of step 3);
-#   2. full strong branching and vanillafullstrong;
+#   2. full strong branching and vanillafullstrong, without and with
+#      idempotent (no side effects of strong branching);
 #   3. the three rules again, from the solution of step 1.
 #
 # Usage, from the repository root:
@@ -42,8 +43,8 @@ for problem in dominating setcover; do
     common=(--instances "$INSTANCES" --pattern "$pattern" --output "$out"
             --time-limit "$TIME_LIMIT" --jobs "$JOBS")
     pilot run "${common[@]}" --rules default --write-solutions "$out/sol"
-    pilot run "${common[@]}" --rules fullstrong vanillafullstrong
-    pilot run "${common[@]}" --rules default fullstrong vanillafullstrong \
+    pilot run "${common[@]}" --rules fullstrong vanillafullstrong vanillafullstrong_idempotent
+    pilot run "${common[@]}" --rules default fullstrong vanillafullstrong vanillafullstrong_idempotent \
         --oracle "$out/sol"
 done
 
