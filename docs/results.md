@@ -189,7 +189,7 @@ Ratios to the study settings with `relpscost`, time (unshifted) · nodes (shifte
 | learned rule, study settings | 0.69 · 0.75 | 0.77 · 0.71 | 0.97 · 0.82 | 0.48 · 1.04 | 0.63 · 0.76 | 0.83 · 0.89 |
 | learned rule, `no_node_gomory` | 0.63 · 0.38 | 0.56 · 0.27 | 0.48 · 0.20 | 0.44 · 0.68 | 0.47 · 0.32 | 0.49 · 0.22 |
 
-The reference runs (study settings, default settings, learned rule with the study settings) are those of the previous sections, made on other days. On the 5 instances of G(150, 0.083) and BA(250, 8) where they were made again, the trees were the same and the times 1 to 15% shorter (7 and 3% on average): a difference of a few percent with a reference is not significant, and the conclusions below do not rest on one.
+The reference runs (study settings, default settings, learned rule with the study settings) are those of the previous sections, made on other days. On the 5 instances of G(150, 0.083) and BA(250, 8) where they were made again, the trees were the same and the times 1 to 15% shorter (7 and 3% on average): a difference of a few percent with a reference is not significant, and the conclusions below do not rest on one. The [final run](#final-run) made every configuration of this table but `zerohalf_every_node` again in one session: the trees are identical and the times of SCIP's configurations within 3%.
 
 **Gomory cuts at the nodes cost time and save nothing.** Without them, the trees keep their size (nodes of `no_node_gomory` over those of the default settings: 0.94 to 1.05, every interval but one containing 1) and the time falls by 30 to 68%, on every instance (time ratio 0.32 [0.30, 0.34] on G(125, 0.1), up to 0.70 [0.64, 0.76] on BA(300, 8)). This is a setting to change once, not a decision to learn.
 
@@ -331,7 +331,7 @@ Ratio of the learned rule with `oddcycle`, lifted, to three configurations, time
 
 **In the best configuration of SCIP, replacing the branching rule alone by the learned one saves 26 to 57% of the time on every set**, about half on Barabási–Albert graphs. Its trees are slightly larger at the training sizes and smaller beyond. The gain comes from cheaper nodes (no strong branching) on Barabási–Albert graphs and at the training sizes, but from the smaller tree on G(200, 0.0625) (see [Where the time goes](#where-the-time-goes)). The learned rule with `oddcycle`, lifted, is the fastest configuration measured: as fast as the learned rule with `no_node_gomory`, lifted, on the two smaller Erdős–Rényi sets, faster on the four others. With the learned rule, odd-cycle cuts at the nodes pay at every size. It takes 0.19 to 0.33 of the time of SCIP with its default settings, of which the learned branching rule accounts for a factor of 1.35 to 2.3 and the separator settings and the lifting for the rest.
 
-The configuration was chosen on the test instances; before publication, the configurations should be chosen on the validation instances (seeds 61–80) and measured once on the test instances.
+The configuration was chosen on the test instances; the validation instances confirm it ([On the validation instances](#on-the-validation-instances)).
 
 ## Where the time goes
 
