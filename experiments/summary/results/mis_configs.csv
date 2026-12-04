@@ -1,0 +1,25 @@
+set,family,vertices,config,ratio,low,high,instances
+"G(125, 0.1)",er,125,"relpscost, study settings",0.4005,0.3714,0.4294,20
+"G(125, 0.1)",er,125,"relpscost, best SCIP settings",0.358,0.3255,0.3941,20
+"G(125, 0.1)",er,125,"learned, study settings",0.2499,0.2296,0.2701,20
+"G(125, 0.1)",er,125,"learned, deployed settings",0.1538,0.1398,0.1682,20
+"G(150, 0.083)",er,150,"relpscost, study settings",0.4544,0.3806,0.5403,10
+"G(150, 0.083)",er,150,"relpscost, best SCIP settings",0.3495,0.315,0.3899,10
+"G(150, 0.083)",er,150,"learned, study settings",0.3047,0.2628,0.3576,10
+"G(150, 0.083)",er,150,"learned, deployed settings",0.1906,0.1677,0.2177,10
+"G(200, 0.0625)",er,200,"relpscost, study settings",1.029,0.8872,1.2037,10
+"G(200, 0.0625)",er,200,"relpscost, best SCIP settings",0.4475,0.4146,0.4784,10
+"G(200, 0.0625)",er,200,"learned, study settings",0.8717,0.7241,1.0436,10
+"G(200, 0.0625)",er,200,"learned, deployed settings",0.3013,0.2755,0.3241,10
+"BA(200, 8)",ba,200,"relpscost, study settings",0.6117,0.546,0.679,20
+"BA(200, 8)",ba,200,"relpscost, best SCIP settings",0.5364,0.4788,0.604,20
+"BA(200, 8)",ba,200,"learned, study settings",0.2711,0.2426,0.3002,20
+"BA(200, 8)",ba,200,"learned, deployed settings",0.158,0.1403,0.1783,20
+"BA(250, 8)",ba,250,"relpscost, study settings",0.6191,0.5643,0.6759,10
+"BA(250, 8)",ba,250,"relpscost, best SCIP settings",0.4387,0.3886,0.4969,10
+"BA(250, 8)",ba,250,"learned, study settings",0.3504,0.3047,0.4022,10
+"BA(250, 8)",ba,250,"learned, deployed settings",0.1792,0.1592,0.2038,10
+"BA(300, 8)",ba,300,"relpscost, study settings",0.9077,0.734,1.1255,10
+"BA(300, 8)",ba,300,"relpscost, best SCIP settings",0.4835,0.4389,0.5315,10
+"BA(300, 8)",ba,300,"learned, study settings",0.6761,0.4775,0.96,10
+"BA(300, 8)",ba,300,"learned, deployed settings",0.2144,0.1852,0.2455,10

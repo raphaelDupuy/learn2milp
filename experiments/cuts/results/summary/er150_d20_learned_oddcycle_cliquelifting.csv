@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+erdos_renyi_n150_p0_134_seed81.mis,150,1505,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,4110,247899,9.437,31,31,43.6505,42.6632,2812,0,0,0,0,0.35449,0.121496,mis
+erdos_renyi_n150_p0_134_seed82.mis,150,1479,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,7191,359794,13.3146,31,31,44.1431,43.3875,3458,0,0,0,0,0.537823,0.200588,mis
+erdos_renyi_n150_p0_134_seed83.mis,150,1502,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,16219,678169,22.8547,29,29,43.3806,42.4511,5682,0,0,0,0,1.05852,0.412872,mis
+erdos_renyi_n150_p0_134_seed84.mis,150,1509,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,4041,251712,9.47918,31,31,43.992,43.0129,2406,0,0,0,0,0.355734,0.119124,mis
+erdos_renyi_n150_p0_134_seed85.mis,150,1507,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,9015,440567,15.6875,30,30,43.1008,42.4304,4090,0,0,0,0,0.655747,0.242541,mis
+erdos_renyi_n150_p0_134_seed86.mis,150,1538,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,10977,495911,16.8879,29,29,42.8111,42.0018,3016,0,0,0,0,0.807496,0.289698,mis
+erdos_renyi_n150_p0_134_seed87.mis,150,1443,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,3662,226815,8.44325,32,32,44.2032,43.1664,2656,0,0,0,0,0.309271,0.110366,mis
+erdos_renyi_n150_p0_134_seed88.mis,150,1526,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,6026,336852,12.6877,30,30,42.755,41.8297,3160,0,0,0,0,0.507858,0.173088,mis
+erdos_renyi_n150_p0_134_seed89.mis,150,1492,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,22254,841468,29.0518,29,29,44.2431,43.5446,6817,0,0,0,0,1.37078,0.555966,mis
+erdos_renyi_n150_p0_134_seed90.mis,150,1433,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,1531,126751,5.33475,33,33,43.8769,42.9238,1203,0,0,0,0,0.153009,0.050017,mis

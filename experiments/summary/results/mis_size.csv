@@ -1,0 +1,25 @@
+set,family,vertices,settings,measure,ratio,low,high,instances
+"G(125, 0.1)",er,125,study settings,time,0.6241,0.5877,0.6629,20
+"G(125, 0.1)",er,125,study settings,nodes,0.7518,0.6981,0.821,20
+"G(125, 0.1)",er,125,deployed settings,time,0.4829,0.4496,0.5232,20
+"G(125, 0.1)",er,125,deployed settings,nodes,0.913,0.8305,1.0092,20
+"G(150, 0.083)",er,150,study settings,time,0.6705,0.6031,0.7439,10
+"G(150, 0.083)",er,150,study settings,nodes,0.706,0.6107,0.8113,10
+"G(150, 0.083)",er,150,deployed settings,time,0.6264,0.555,0.7053,10
+"G(150, 0.083)",er,150,deployed settings,nodes,0.8858,0.7417,1.0598,10
+"G(200, 0.0625)",er,200,study settings,time,0.8471,0.7869,0.9012,10
+"G(200, 0.0625)",er,200,study settings,nodes,0.8247,0.774,0.8774,10
+"G(200, 0.0625)",er,200,deployed settings,time,0.6713,0.6169,0.7319,10
+"G(200, 0.0625)",er,200,deployed settings,nodes,0.7459,0.6669,0.841,10
+"BA(200, 8)",ba,200,study settings,time,0.4432,0.4013,0.482,20
+"BA(200, 8)",ba,200,study settings,nodes,1.0419,0.9105,1.2113,20
+"BA(200, 8)",ba,200,deployed settings,time,0.3466,0.3174,0.3786,20
+"BA(200, 8)",ba,200,deployed settings,nodes,1.2162,0.9877,1.4766,20
+"BA(250, 8)",ba,250,study settings,time,0.566,0.5194,0.62,10
+"BA(250, 8)",ba,250,study settings,nodes,0.759,0.6821,0.8501,10
+"BA(250, 8)",ba,250,deployed settings,time,0.4269,0.3709,0.4947,10
+"BA(250, 8)",ba,250,deployed settings,nodes,0.8632,0.7339,1.0077,10
+"BA(300, 8)",ba,300,study settings,time,0.7448,0.6236,0.8879,10
+"BA(300, 8)",ba,300,study settings,nodes,0.8944,0.7448,1.0814,10
+"BA(300, 8)",ba,300,deployed settings,time,0.4259,0.3903,0.4715,10
+"BA(300, 8)",ba,300,deployed settings,nodes,0.8351,0.7269,0.952,10

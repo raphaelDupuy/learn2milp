@@ -4,7 +4,8 @@
 # smaller, and at what cost. A configuration is a SCIP preset (study:
 # cuts at the root only; default: SCIP as shipped), a parameter file of
 # experiments/cuts/settings applied on top of it, a branching rule (the
-# learned rule uses the model of the set) and a cut selector.
+# learned rule uses a model of the set, the perceptron unless the
+# configuration names another kind) and a cut selector.
 #
 # Usage, from the repository root:
 #   experiments/cuts/run_ablation.sh [BUILD_DIR]
@@ -61,11 +62,15 @@ SELECTED_CONFIGS="${CONFIGS:-all}"
 
 ER_MLP="experiments/er125_p01/models/mlp32_h2.model"
 BA_MLP="experiments/ba200_k8/models/mlp32_ba1.model"
+# The graph models of the training sets, for the comparison of the rules.
+ER_MODELS="mlp:$ER_MLP,gnn:experiments/er125_p01/models/gnn32x2_h2.model"
+BA_MODELS="mlp:$BA_MLP,gnn:experiments/ba200_k8/models/gnn32x2_ba1.model,gcnn:experiments/ba200_k8/models/gcnn32x1_ba1.model"
 
-# Sets: name, instance directory, model of the learned rule.
+# Sets: name, instance directory, models of the learned rule (a path for
+# the perceptron alone, or kind:path pairs separated by commas).
 ALL_SETS=(
-    "er125 data/instances/er125_p01/test $ER_MLP"
-    "ba200 data/instances/ba200_k8/test $BA_MLP"
+    "er125 data/instances/er125_p01/test $ER_MODELS"
+    "ba200 data/instances/ba200_k8/test $BA_MODELS"
     "er150 data/instances/generalization/er150_p0083 $ER_MLP"
     "ba250 data/instances/generalization/ba250_k8 $BA_MLP"
     "er200 data/instances/generalization/er200_p00625 $ER_MLP"
@@ -99,8 +104,10 @@ ALL_SETS=(
 
 # Configurations: name, preset, parameter file (- for none), rule, cut
 # selector (- or omitted: SCIP's own), candidates of the learned rule
-# evaluated by strong branching (- or omitted: none), and "oracle" for runs
-# that start from an optimal solution (mis-benchmark --primal-oracle on).
+# evaluated by strong branching (- or omitted: none), "oracle" for runs
+# that start from an optimal solution (mis-benchmark --primal-oracle on),
+# and the kind of model of the learned rule (- or omitted: mlp). A learned
+# configuration is skipped on the sets without a model of its kind.
 ALL_CONFIGS=(
     "study study - relpscost"
     "default default - relpscost"
@@ -118,6 +125,9 @@ ALL_CONFIGS=(
     "pool_every_node default pool_every_node relpscost"
     "zerohalf_local_every_node default zerohalf_local_every_node relpscost"
     "learned_study study - mislearned"
+    "pscost study - pscost"
+    "gnn_study study - mislearned - - - gnn"
+    "gcnn_study study - mislearned - - - gcnn"
     "learned_no_node_gomory default no_node_gomory mislearned"
     "learned_oddcycle default oddcycle mislearned"
     "study_cliquelifting study cliquelifting relpscost"
@@ -155,6 +165,30 @@ selected() {  # selected NAME LIST
     [[ "$2" == all || ",$2," == *",$1,"* ]]
 }
 
+# model_for KIND MODELS: the path of the model of that kind, or nothing; a
+# bare path is the perceptron.
+model_for() {
+    local entry
+    if [[ "$2" != *:* ]]; then
+        [[ "$1" == mlp ]] && echo "$2"
+        return 0
+    fi
+    for entry in ${2//,/ }; do
+        [[ "${entry%%:*}" == "$1" ]] && { echo "${entry#*:}"; return 0; }
+    done
+    return 0
+}
+
+# applies RULE KIND MODELS: whether a configuration runs on a set.
+applies() {
+    [[ "$1" != mislearned || -n "$(model_for "$2" "$3")" ]]
+}
+
+# kind_of KIND: the kind of model of a configuration (- or empty: mlp).
+kind_of() {
+    [[ -z "$1" || "$1" == - ]] && echo mlp || echo "$1"
+}
+
 mkdir -p "$PARTS" "$(dirname "$LOG")"
 
 log() {
@@ -175,7 +209,7 @@ base_width=0
 config_width=0
 
 for entry in "${ALL_SETS[@]}"; do
-    read -r name directory _ <<< "$entry"
+    read -r name directory models <<< "$entry"
     selected "$name" "$SELECTED_SETS" || continue
     name_width=$(( ${#name} > name_width ? ${#name} : name_width ))
 
@@ -184,8 +218,9 @@ for entry in "${ALL_SETS[@]}"; do
         base_width=$(( ${#base} > base_width ? ${#base} : base_width ))
 
         for config in "${ALL_CONFIGS[@]}"; do
-            read -r config_name _ <<< "$config"
+            read -r config_name _ _ rule _ _ _ kind <<< "$config"
             selected "$config_name" "$SELECTED_CONFIGS" || continue
+            applies "$rule" "$(kind_of "$kind")" "$models" || continue
             config_width=$(( ${#config_name} > config_width ? ${#config_name} : config_width ))
 
             for seed in ${SEEDS//,/ }; do
@@ -203,7 +238,7 @@ made=0
 suspended_runs=0
 
 for entry in "${ALL_SETS[@]}"; do
-    read -r name directory model <<< "$entry"
+    read -r name directory models <<< "$entry"
     selected "$name" "$SELECTED_SETS" || continue
 
     for instance in $(instances_of "$directory"); do
@@ -214,8 +249,11 @@ for entry in "${ALL_SETS[@]}"; do
         [[ -e "$instance.meta" ]] && ln -sf "$ROOT/$instance.meta" "$single/"
 
         for config in "${ALL_CONFIGS[@]}"; do
-            read -r config_name preset parameters rule selector strong oracle <<< "$config"
+            read -r config_name preset parameters rule selector strong oracle kind <<< "$config"
             selected "$config_name" "$SELECTED_CONFIGS" || continue
+            kind="$(kind_of "$kind")"
+            applies "$rule" "$kind" "$models" || continue
+            model="$(model_for "$kind" "$models")"
 
             for seed in ${SEEDS//,/ }; do
                 part="$PARTS/${name}__${config_name}__${base}__s$seed.csv"
@@ -227,7 +265,7 @@ for entry in "${ALL_SETS[@]}"; do
                 [[ "$rule" == mislearned ]] && options+=(--model "$model")
                 [[ "${selector:--}" != - ]] && options+=(--cut-selector "$selector")
                 [[ "${strong:--}" != - ]] && options+=(--strong-branching "$strong")
-                [[ "${oracle:-}" == oracle ]] && options+=(--primal-oracle on)
+                [[ "${oracle:--}" == oracle ]] && options+=(--primal-oracle on)
 
                 # The node log of a run that was not completed is stale.
                 if [[ "${NODE_LOGS:-0}" == 1 ]]; then

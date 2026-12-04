@@ -2,6 +2,30 @@
 
 Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
 
+## Summary of maximum independent set
+
+The branching rules at the training sizes and the density sweep were solved again in one session, so that every time in a figure is compared with `relpscost` measured in the same session: `EXPERIMENT=summary` of `experiments/cuts/run_ablation.sh` (configurations `study`, `default`, `pscost`, `learned_study`, `gnn_study`, `gcnn_study` on the test instances of G(125, 0.1) and BA(200, 8) with SCIP seeds 0 to 2, then `oddcycle_cliquelifting` and `learned_oddcycle_cliquelifting` on the twelve sets of the density sweep with seed 0; 900 runs, all solved, tables in `experiments/cuts/results/summary/`). The runs made again explored the same trees as in the earlier sessions. The other figures come from the [final run](#final-run). `experiments/summary/mis_summary.py` draws them (`uv run --group figures`, which adds matplotlib) and writes the numbers behind each to `experiments/summary/results/`. Ratios are geometric means of the per-instance ratios (times unshifted, nodes shifted by 100), with 95% bootstrap intervals over the instances.
+
+![Branching rules at the training sizes](figures/mis_rules.png)
+
+**Branching rules, study settings, test instances** (3 SCIP seeds, the experts on seed 0). The perceptron takes 0.62 of the time of `relpscost` on Erdős–Rényi graphs and 0.44 on Barabási–Albert graphs, with 0.73 and 1.02 of its nodes. The graph model explores 7 to 9% more nodes than the perceptron and takes 0.70 and 0.48 of the time of `relpscost`; the bipartite model of Gasse et al. takes 0.68. The expert explores 0.37 and 0.64 of the nodes in 24 and 46 times the time. The experts were not solved again: their runs come from an earlier session, so their times may be off by a few percent; their nodes are exact.
+
+![Learned rule against relpscost along the size](figures/mis_size.png)
+
+**Along the size** ([final run](#final-run), one session). The lead of the learned rule shrinks with the size in the study settings (time ratio 0.62 → 0.85 on Erdős–Rényi graphs, 0.44 → 0.75 on Barabási–Albert graphs), much less in the deployed settings (`oddcycle`, lifted, without Gomory cuts: 0.48 → 0.67 and 0.35 → 0.43). Beyond the training sizes, its trees have 0.71 to 0.89 of the nodes of `relpscost` in both settings, though three of the eight intervals reach 1.
+
+![Configurations against SCIP as shipped](figures/mis_configs.png)
+
+**Configurations against SCIP as shipped** (final run). The learned rule in the deployed settings takes 0.15 to 0.30 of the time of SCIP with its default settings, against 0.35 to 0.54 for the best configuration of SCIP (`relpscost` with `oddcycle`, lifted). In the study settings, the learned rule falls back towards SCIP as shipped at the largest sizes; with the cuts at the nodes it does not.
+
+![Learned rule against relpscost along the density](figures/mis_density.png)
+
+**Along the density** (the sets of [Where the time goes](#where-the-time-goes), 10 instances per point, both rules with `oddcycle`, lifted). The learned rule takes 0.53 to 0.67 of the time of `relpscost` on G(150, p) and 0.35 to 0.53 on BA(250, k), except at k = 4, where SCIP solves every instance at the root. Its trees are smaller than those of `relpscost` from a mean degree of 12 on, by up to a third on the densest graphs; on the sparsest Erdős–Rényi graphs they are larger, yet faster.
+
+![Share of the solving time spent in the learned rule](figures/mis_ml_cost.png)
+
+**Cost of the learned rule** (final run, deployed settings). Features and inference take 2.7 to 4.9% of the solving time, about two thirds of it in the features, slightly more on the larger graphs.
+
 ## Erdős–Rényi G(125, 0.1)
 
 20 test instances and 20 transfer instances G(150, 0.05), 3 seeds, node counts (`experiments/er125_p01/`):

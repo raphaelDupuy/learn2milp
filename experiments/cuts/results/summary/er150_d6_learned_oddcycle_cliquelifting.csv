@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+erdos_renyi_n150_p0_04_seed81.mis,150,458,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,49,3216,0.439826,60,60,66.5,63.3925,73,0,0,0,0,0.002132,0.001747,mis
+erdos_renyi_n150_p0_04_seed82.mis,150,422,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,86,6280,0.495363,61,61,68,64,92,0,0,0,0,0.004031,0.003618,mis
+erdos_renyi_n150_p0_04_seed83.mis,150,472,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,208,12022,0.810621,57,57,65.5,61.6227,249,0,0,0,0,0.009021,0.007593,mis
+erdos_renyi_n150_p0_04_seed84.mis,150,436,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,98,6144,0.587788,60,60,69.5,63.9944,142,0,0,0,0,0.004536,0.003969,mis
+erdos_renyi_n150_p0_04_seed85.mis,150,454,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,61,5188,0.576064,58,58,65.25,61.0866,143,0,0,0,0,0.003412,0.002934,mis
+erdos_renyi_n150_p0_04_seed86.mis,150,451,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,103,9051,0.620713,60,60,70,64.042,218,0,0,0,0,0.004582,0.003856,mis
+erdos_renyi_n150_p0_04_seed87.mis,150,412,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,14,2676,0.422299,64,64,70,65.1607,81,0,0,0,0,0.000964,0.000848,mis
+erdos_renyi_n150_p0_04_seed88.mis,150,429,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,35,4033,0.418334,62,62,67.5,64,74,0,0,0,0,0.00209,0.001847,mis
+erdos_renyi_n150_p0_04_seed89.mis,150,433,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,32,3906,0.463311,62,62,68.5,63.8973,90,0,0,0,0,0.002326,0.002009,mis
+erdos_renyi_n150_p0_04_seed90.mis,150,418,default+oddcycle_cliquelifting,mislearned,0,OPTIMAL,1,22,3029,0.395864,62,62,68.5,63.8768,89,0,0,0,0,0.001484,0.001296,mis
