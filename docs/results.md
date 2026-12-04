@@ -713,7 +713,16 @@ After the job shop, two covering problems, with the same test: does imitating fu
 
 **Verdict.** Both problems keep the margin that the job shop lost with the primal oracle: a perfect imitation of the expert's choices would explore about a third of the nodes of `relpscost` on the dominating set and a quarter on set cover. The dominating set is the next problem for the chain: it is posed on the same graphs as maximum independent set, with one variable per vertex. On set cover, each node costs about 20 ms of LP with up to 1,000 candidates, so the features will have to stay cheap.
 
-These margins are optimistic. `vanillafullstrong` ran with its default, `idempotent = FALSE`, which lets strong branching change the problem and its statistics; the collection expert works without these side effects (see [Combinatorial auctions](#combinatorial-auctions)). The rows `idempotent = TRUE` were measured later with the same limits; for set cover, their nodes are on the 7 instances these runs solve, which the other rules solve too. Without side effects and with the optimum given first, the choices of the expert explore 0.56 of the nodes of `relpscost` on the dominating set instead of 0.35, and 0.53 on set cover instead of 0.24 on the same 7 instances. Both problems keep a margin, smaller than the pilot said, and the learned rules beat `relpscost` in time on both. On set cover, half of the runs without side effects reach the limit of 900 s, so the margin on the hardest instances is still unknown.
+These margins are optimistic. `vanillafullstrong` ran with its default, `idempotent = FALSE`, which lets strong branching change the problem and its statistics; the collection expert works without these side effects (see [Combinatorial auctions](#combinatorial-auctions)). The rows `idempotent = TRUE` were measured later with the same limits; for set cover, their nodes are on the 7 instances these runs solve, which the other rules solve too. Without side effects and with the optimum given first, the choices of the expert explore 0.56 of the nodes of `relpscost` on the dominating set instead of 0.35, and 0.53 on set cover instead of 0.24 on the same 7 instances. Both problems keep a margin, smaller than the pilot said, and the learned rules beat `relpscost` in time on both. On set cover, half of the runs without side effects reach the limit of 900 s.
+
+**Set cover with 7,200 s.** `experiments/covering/run_pilot_long.sh` runs `relpscost` and the expert's choices without side effects again, from the optimum, with a limit of 7,200 s (`experiments/covering/results/pilot/setcover_long/`). Nodes and seconds are on the 17 instances both rules solve:
+
+| Rule | Solved | Nodes | Seconds | Ratio |
+|---|---|---|---|---|
+| `relpscost` | 20 | 3,170 | 57.0 | 1 |
+| `vanillafullstrong`, `idempotent = TRUE` | 17 | 1,207 | 1,279.1 | 0.44 |
+
+The 7 instances solved in 900 s give the same ratio as before, 0.53, and the 10 harder ones 0.38. Apart from one trivial instance (27 nodes with `relpscost`, 63 for the expert), the per-instance ratio ranges from 0.32 to 0.58. The three instances left at the limit are also the hardest for `relpscost` (25,800 to 71,500 nodes); the expert stopped there after 4,700 to 6,600 nodes, so their ratio is only known to be above 0.07 to 0.26. On set cover of 1,000 rows, a perfect imitation of the expert's choices would explore about 0.44 of the nodes of `relpscost`, a slightly larger margin than on the dominating set (0.56).
 
 ## Dominating set
 
