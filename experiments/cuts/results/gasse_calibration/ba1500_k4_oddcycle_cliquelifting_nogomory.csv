@@ -1,0 +1,2 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n1500_k4_seed81.mis,1500,5984,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,615,1051123,241.508,682,682,716,694.465,3988,0,0,0,0,0,0,mis

@@ -1,0 +1,3 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+erdos_renyi_n250_p0_05_seed81.mis,250,1597,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,116259,11825412,460.226,70,70,90.8819,87.8322,98589,0,0,0,0,13.8092,6.39089,mis
+erdos_renyi_n250_p0_05_seed82.mis,250,1510,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,117984,12329825,486.861,71,71,92.549,88.5783,100678,0,0,0,0,13.6855,6.59997,mis

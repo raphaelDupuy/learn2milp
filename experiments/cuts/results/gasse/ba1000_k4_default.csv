@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n1000_k4_seed81.mis,1000,3984,default,relpscost,0,OPTIMAL,1,2711,1139050,208.653,451,451,500,451,4910,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed82.mis,1000,3984,default,relpscost,0,OPTIMAL,1,3397,1525332,272.599,454,454,500,454,6709,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed83.mis,1000,3984,default,relpscost,0,OPTIMAL,1,323,101233,34.572,460,460,500,469.691,601,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed84.mis,1000,3984,default,relpscost,0,OPTIMAL,1,2347,628965,115.531,458,458,500,470.765,2265,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed85.mis,1000,3984,default,relpscost,0,OPTIMAL,1,1075,400451,91.4071,458,458,500,470.126,1853,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed86.mis,1000,3984,default,relpscost,0,OPTIMAL,1,2256,799215,142.343,450,450,500,464.66,3047,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed87.mis,1000,3984,default,relpscost,0,OPTIMAL,1,7815,2948764,479.371,452,452,500,452,18528,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed88.mis,1000,3984,default,relpscost,0,OPTIMAL,1,600,188749,50.7232,458,458,500,466.466,1017,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed89.mis,1000,3984,default,relpscost,0,OPTIMAL,1,6291,2684749,402.778,446,446,500,446,14975,0,0,0,0,0,0,mis
+barabasi_albert_n1000_k4_seed90.mis,1000,3984,default,relpscost,0,OPTIMAL,1,1333,592118,126.452,456,456,500,467.463,3191,0,0,0,0,0,0,mis

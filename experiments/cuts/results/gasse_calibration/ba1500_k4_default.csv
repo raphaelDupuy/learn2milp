@@ -1,0 +1,2 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n1500_k4_seed81.mis,1500,5984,default,relpscost,0,TIMELIMIT,0,5017,3259015,600,679,696.979,750,707.282,8376,0,0,0,0,0,0,mis

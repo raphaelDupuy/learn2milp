@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n500_k4_seed81.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,6,4686,2.3906,230,230,232.837,230,43,0,0,0,0,0.005255,0.001501,mis
+barabasi_albert_n500_k4_seed82.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,13,4733,2.86444,230,230,233.933,231.578,43,0,0,0,0,0.006474,0.001872,mis
+barabasi_albert_n500_k4_seed83.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,241,25275,4.11947,220,220,231.25,226.685,66,0,0,0,0,0.091235,0.033424,mis
+barabasi_albert_n500_k4_seed84.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,1,1080,0.51339,238,238,239.5,238,14,0,0,0,0,0,0,mis
+barabasi_albert_n500_k4_seed85.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,47,8429,2.94512,227,227,233.5,231.335,45,0,0,0,0,0.019263,0.007124,mis
+barabasi_albert_n500_k4_seed86.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,174,22285,3.69218,223,223,234.75,229.554,64,0,0,0,0,0.06679,0.024828,mis
+barabasi_albert_n500_k4_seed87.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,24,11615,2.64164,227,227,234.5,229.354,64,0,0,0,0,0.014052,0.005131,mis
+barabasi_albert_n500_k4_seed88.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,14,4119,3.26984,232,232,235.333,233.581,39,0,0,0,0,0.006601,0.002181,mis
+barabasi_albert_n500_k4_seed89.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,137,19046,3.17195,222,222,232.5,226.914,66,0,0,0,0,0.049708,0.017615,mis
+barabasi_albert_n500_k4_seed90.mis,500,1984,study+cliquelifting,mislearned,0,OPTIMAL,1,51,11204,2.91185,226,226,232.433,230,45,0,0,0,0,0.02612,0.007582,mis

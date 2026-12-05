@@ -1,0 +1,4 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n400_k8_seed81.mis,400,3136,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,25464,5058903,334.929,134,134,159.375,151.362,43035,0,0,0,0,7.39171,2.46853,mis
+barabasi_albert_n400_k8_seed82.mis,400,3136,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,3731,911644,60.0929,137,137,161,151.623,6780,0,0,0,0,1.25453,0.381889,mis
+barabasi_albert_n400_k8_seed83.mis,400,3136,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,5415,2960195,206.501,135,135,161.25,140.849,11251,0,0,0,0,3.71033,1.10582,mis

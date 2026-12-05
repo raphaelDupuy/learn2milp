@@ -100,6 +100,17 @@ ALL_SETS=(
     "ba250_valid data/instances/validation/ba250_k8 $BA_MLP"
     "ba300_valid data/instances/validation/ba300_k8 $BA_MLP"
     "er200_valid data/instances/validation/er200_p00625 $ER_MLP"
+    # Larger sizes (seeds 81-90, mis-generator batch): G(250, 0.05) keeps the
+    # mean degree of G(125, 0.1), BA(400, 8) and BA(500, 8) the k of BA(200, 8).
+    "er250 data/instances/generalization/er250_p005 $ER_MLP"
+    "ba400 data/instances/generalization/ba400_k8 $BA_MLP"
+    "ba500 data/instances/generalization/ba500_k8 $BA_MLP"
+    # Setting of Gasse et al. (2019): Barabasi-Albert graphs with affinity 4
+    # on 500 vertices, and 1000 and 1500 for transfer (seeds 81-90,
+    # mis-generator batch, data/instances/gasse/).
+    "ba500_k4 data/instances/gasse/ba500_k4 $BA_MLP"
+    "ba1000_k4 data/instances/gasse/ba1000_k4 $BA_MLP"
+    "ba1500_k4 data/instances/gasse/ba1500_k4 $BA_MLP"
 )
 
 # Configurations: name, preset, parameter file (- for none), rule, cut
