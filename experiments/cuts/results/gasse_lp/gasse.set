@@ -1,0 +1,3 @@
+separating/maxrounds = 0
+presolving/maxrestarts = 0
+limits/time = 3600

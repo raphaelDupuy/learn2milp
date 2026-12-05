@@ -54,3 +54,4 @@ Thumbs.db
 /experiments/covering/results/**/sol/
 /experiments/auction/results/**/lp/
 /experiments/auction/results/**/sol/
+/experiments/cuts/results/*/scip/
