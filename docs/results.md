@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings and the primal heuristics, then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
+Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings, the primal heuristics and the setting of Gasse et al., then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
 
 ## Summary of maximum independent set
 
@@ -336,7 +336,7 @@ With the study settings, `relpscost` takes 316 s and 388,752 nodes on G(200, 0.0
 
 **The learned rule with `no_node_gomory`, lifted, is the fastest configuration measured so far.** It takes 0.39 and 0.38 of the time of the study settings on the two largest sets, against 0.49 unlifted, and 0.40 to 0.56 at the smaller sizes. At the training sizes, the learned rule with the study settings, lifted, is as fast or faster (0.48 against 0.56 on G(125, 0.1)), but it falls behind as the instances grow (0.65 against 0.38 on BA(300, 8)), where cuts at the nodes pay the most. The model was trained on the edge formulation and its features were computed on it; it keeps its lead over `relpscost` after the lifting: with the study settings, lifted, it takes 0.63, 0.47, 0.80, 0.60, 0.88 and 0.87 of the time of `relpscost`, lifted, on the six sets (0.69, 0.48, 0.75, 0.63, 0.97 and 0.83 unlifted).
 
-These are single runs (SCIP seed 0). Before comparing with the figures of the literature, one would also need its density and sizes: BA with affinity 4, sparser than ours, on 500 to 1500 vertices. A test on three BA(500, 4) instances (default settings, `relpscost`) solved them in 2 to 14 s and 1 to 265 nodes with either formulation, as easy as reported there: at equal size, density makes the instances hard more than the number of vertices.
+These are single runs (SCIP seed 0). Before comparing with the figures of the literature, one would also need its density and sizes: BA with affinity 4, sparser than ours, on 500 to 1500 vertices. A test on three BA(500, 4) instances (default settings, `relpscost`) solved them in 2 to 14 s and 1 to 265 nodes with either formulation, as easy as reported there: at equal size, density makes the instances hard more than the number of vertices. [Setting of Gasse et al.](#setting-of-gasse-et-al-2019) makes that comparison.
 
 ### The learned rule with odd-cycle cuts
 
@@ -648,6 +648,67 @@ Ratio of the times (unshifted, 95% bootstrap interval) · nodes (shifted by 100)
 
 This is more room than for the separators (1 to 7% for an oracle over five fixed configurations), and the only lever left of that size in these settings, but a modest one: the branching decisions are within 0 to 16% of the nodes of a perfect imitation, and the remaining time goes to the node LPs.
 
+
+## Setting of Gasse et al. (2019)
+
+Gasse et al. test their learned rules on maximum independent set with Barabási–Albert graphs of affinity 4 (the paper says Erdős–Rényi; their code builds Barabási–Albert graphs). They train on 500 vertices and test on 500 (Easy), 1,000 (Medium) and 1,500 (Hard), in SCIP 6.0.1 with cuts at the root only, no restarts and a 1 h limit, which are the study settings here. On this problem none of their learned rules is faster than `relpscost` beyond the training size. Their bipartite model takes 6.43 s against 8.77 s at 500 vertices, 192.91 s against 110.99 s at 1,000 (1.74 times slower, 82 of 100 runs solved), and 2,024 s against 2,046 s at 1,500.
+
+**In that setting, on their own instances, the perceptron trained on BA(200, 8) takes 0.46 of the time of `relpscost` at 1,000 vertices.** On graphs of the same size and affinity from our generator, it takes 0.35 in the study settings and 0.29 in the deployed settings, and 0.28 at 1,500 vertices. It was not retrained: the model is `mlp32_ba1`. Their figures come from another SCIP version and another machine, so the comparison with them holds only in ratios.
+
+### On their instances
+
+`experiments/gasse/generate_instances.py` runs their generator (`01_generate_instances.py` of their repository) for BA(1000, 4), seeds 81 to 90. It writes each graph three ways: their clique formulation, one constraint per edge, and the `.mis` file of `mis-benchmark`. `experiments/gasse/run_formulations.sh` then solves each instance four times, in their settings:
+
+- both LP files with the `scip` binary;
+- `relpscost` and the learned rule with `mis-benchmark`, study settings.
+
+All 40 runs are solved; the table is `experiments/cuts/results/gasse_lp/runs.csv`. Means are shifted by 1, as in their paper:
+
+| Run | Time | Nodes | First LP bound | Root bound |
+|---|---|---|---|---|
+| clique formulation, `scip` | 67.5 s | 2,074 | 491.3 | 468.6 |
+| edge formulation, `scip` | 64.1 s | 1,844 | 500.0 | 468.4 |
+| `relpscost`, `mis-benchmark` | 64.5 s | 1,844 | 500.0 | 468.4 |
+| learned rule, `mis-benchmark` | 29.9 s | 1,057 | 500.0 | 468.8 |
+
+- **The formulation makes no difference.** Clique against edge formulation: 1.06 [0.86, 1.25] of the time, 1.08 [0.84, 1.35] of the nodes. On these sparse graphs the greedy partition finds few cliques beyond the edges (3,940 constraints for 3,984 edges on seed 81), and the root cuts close the gap in the first LP bound.
+- **Both tools agree.** `mis-benchmark` with `relpscost` explores the same tree as the `scip` binary on the edge formulation, on all ten instances.
+- **The learned rule** takes 0.46 [0.39, 0.53] of the time of `relpscost` and 0.60 [0.46, 0.76] of its nodes; against their formulation, 0.44 [0.35, 0.57] of the time.
+
+**Node counts are not comparable with theirs.** They report 729 nodes for `relpscost` at this size, against 1,844 here, but their node column averages only the instances solved by every rule. Full strong branching solves 74 of their 100 runs, so the hardest instances are left out. The trees vary widely from one instance to the next (124 to 9,470 nodes for `relpscost`), so ten instances do not settle what remains of the difference, nor whether SCIP 6.0.1 accounts for part of it.
+
+### On graphs of our generator
+
+`EXPERIMENT=gasse` of `experiments/cuts/run_ablation.sh` runs on BA(500, 4) and BA(1000, 4) (seeds 81 to 90, from `mis-generator`) with six configurations:
+
+- study settings and SCIP's default settings, with `relpscost`;
+- `relpscost` and the learned rule with the study settings, lifted;
+- `relpscost` and the learned rule in the deployed settings (`oddcycle`, lifted, without Gomory cuts).
+
+On BA(1500, 4) it runs only the deployed pair: on a first instance, every configuration with the study settings or SCIP's default settings reached a 600 s limit (`experiments/cuts/results/gasse_calibration/`). SCIP seed 0, all 140 runs solved, tables in `experiments/cuts/results/gasse/`. Nodes · time for `relpscost`, then the ratio of the learned rule to it (time with 95% interval · nodes):
+
+| Set | `relpscost`, study, lifted | learned / `relpscost`, study, lifted | `relpscost`, deployed | learned / `relpscost`, deployed |
+|---|---|---|---|---|
+| BA(500, 4) | 48 · 4.5 s | 0.63 [0.49, 0.81] · 1.05 | 3 · 1.2 s | 0.63 [0.42, 0.90] · 1.10 |
+| BA(1000, 4) | 7,629 · 149.6 s | 0.35 [0.28, 0.43] · 0.38 | 322 · 38.5 s | 0.29 [0.25, 0.35] · 0.54 |
+| BA(1500, 4) | | | 940 · 280.2 s | 0.28 [0.24, 0.32] · 0.48 |
+
+- **At 500 vertices there is little to learn.** In the deployed settings, SCIP solves the instances in 3 nodes and about a second.
+- **At 1,000 and 1,500 vertices the lead of the learned rule is the largest measured on maximum independent set**, although the model was trained on smaller and denser graphs. The deployed configuration takes 0.08 of the time of SCIP with its default settings at 1,000 vertices.
+- **The lifting does not help the study settings on these graphs** (1.06 [0.78, 1.43] of the time at 1,000 vertices). The first LP bound only drops from 500 to 476, against a quarter on the denser sets of [Clique formulation](#clique-formulation).
+- **Our generator gives harder instances on these seeds** than theirs: 6,929 nodes for `relpscost` in the study settings against 2,049 on their instances (both shifted by 100). Given the spread between instances, ten seeds do not show whether the two generators differ.
+
+### Headroom of imitation at 1,000 vertices
+
+`EXPERIMENT=gasse_headroom` runs the expert, with and without its pruning, against the learned rule in the deployed settings, on the first three instances of BA(1000, 4). The expert takes 15 to 48 min per instance.
+
+| Instance | learned | expert | expert without pruning |
+|---|---|---|---|
+| seed 81 | 128 | 63 | 79 |
+| seed 82 | 115 | 43 | 59 |
+| seed 83 | 27 | 22 | 24 |
+
+A perfect imitation would explore about 17% fewer nodes (shift 100; 34% unshifted). That is more than at the training sizes (0 to 16%, [Headroom of imitation in the deployed settings](#headroom-of-imitation-in-the-deployed-settings)), but on trees of about a hundred nodes that the learned rule solves in 4 to 13 s. Collecting samples at this size would take about 40 min of expert time per instance.
 
 ## Job-shop pilot
 
