@@ -2,3 +2,10 @@ instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,p
 barabasi_albert_n400_k8_seed81.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,41972,9232474,722.855,134,134,159.375,134,92047,0,0,0,0,0,0,mis
 barabasi_albert_n400_k8_seed82.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,7892,2210415,219.693,137,137,161,151.25,27925,0,0,0,0,0,0,mis
 barabasi_albert_n400_k8_seed83.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,12437,3556604,343.948,135,135,161.25,150.369,49846,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed84.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,5718,1681729,171.813,138,138,161.625,138,22370,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed85.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,44381,10114928,800.644,131,131,158.5,149.475,100516,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed86.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,5303,1606104,163.824,137,137,158.331,150.771,23420,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed87.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,6946,1833746,176.03,137,137,159,150.255,24672,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed88.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,8125,2259919,214.097,136,136,160.261,136,28379,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed89.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,42261,10046456,790.678,131,131,157.588,131,95092,0,0,0,0,0,0,mis
+barabasi_albert_n400_k8_seed90.mis,400,3136,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,64817,14786131,1043.12,131,131,158,148.575,134129,0,0,0,0,0,0,mis

@@ -1,3 +1,10 @@
 instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
 erdos_renyi_n250_p0_05_seed81.mis,250,1597,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,116259,11825412,460.226,70,70,90.8819,87.8322,98589,0,0,0,0,13.8092,6.39089,mis
 erdos_renyi_n250_p0_05_seed82.mis,250,1510,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,117984,12329825,486.861,71,71,92.549,88.5783,100678,0,0,0,0,13.6855,6.59997,mis
+erdos_renyi_n250_p0_05_seed83.mis,250,1577,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,380795,34000666,1329.19,69,69,91.3462,88.0435,273511,0,0,0,0,40.8394,20.3083,mis
+erdos_renyi_n250_p0_05_seed84.mis,250,1572,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,357855,32376244,1267.88,69,69,91.7371,88.281,279449,0,0,0,0,38.8703,19.1828,mis
+erdos_renyi_n250_p0_05_seed85.mis,250,1626,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,378168,34989566,1359.45,68,68,90.7247,87.3113,282494,0,0,0,0,42.1664,20.0367,mis
+erdos_renyi_n250_p0_05_seed86.mis,250,1516,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,895335,66978975,2636.7,69,69,92.5626,88.8834,682265,0,0,0,0,87.3929,45.5047,mis
+erdos_renyi_n250_p0_05_seed87.mis,250,1550,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,164590,15792212,609.363,70,70,91.2324,87.793,123461,0,0,0,0,18.4995,9.00232,mis
+erdos_renyi_n250_p0_05_seed88.mis,250,1551,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,780585,62724023,2527.81,69,69,91.7196,88.7743,631733,0,0,0,0,79.0707,40.4457,mis
+erdos_renyi_n250_p0_05_seed89.mis,250,1587,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,636714,54367851,2137.72,68,68,90.8529,87.5249,438898,0,0,0,0,69.2163,33.5721,mis

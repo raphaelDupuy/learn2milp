@@ -627,6 +627,26 @@ The learned rule with `oddcycle`, lifted, without Gomory cuts, against three ref
 
 **The earlier sessions stand.** Against the same configurations in their earlier sessions, the trees are identical on every instance (ratio of nodes 1.00), the times of SCIP's configurations within 3% (16% faster for `default` on G(125, 0.1)), and those of the learned configurations 5 to 9% faster, which is the gain of the faster features and inference ([Cheaper features and inference](#cheaper-features-and-inference)), made in between.
 
+### Larger sizes
+
+**Beyond the largest test sets, the final configuration keeps a clear lead over `relpscost`, eroding slowly on Erdős–Rényi graphs.** At equal settings, the learned rule takes 0.49 of the time of `relpscost` on BA(400, 8) (0.43 on BA(300, 8)) and 0.77 on G(250, 0.05) (0.67 on G(200, 0.0625)).
+
+`EXPERIMENT=larger` runs the pair on three larger sets of `mis-generator` (seeds 81 to 90, `data/instances/generalization/`):
+- G(250, 0.05), which keeps the mean degree of G(125, 0.1);
+- BA(400, 8) and BA(500, 8), which keep the k of BA(200, 8).
+
+SCIP seed 0, time limit 3,600 s, tables in `experiments/cuts/results/larger/`. Shifted means over the instances solved by both rules, and ratio of the learned rule to `relpscost` (time with 95% interval · nodes):
+
+| Set | Instances solved by both | `relpscost` | learned | learned / `relpscost` |
+|---|---|---|---|---|
+| G(250, 0.05) | 9 of 9 | 404,916 · 1,541.9 s | 334,062 · 1,180.9 s | 0.77 [0.72, 0.82] · 0.83 |
+| BA(400, 8) | 10 of 10 | 15,650 · 361.9 s | 11,090 · 179.1 s | 0.49 [0.40, 0.62] · 0.71 |
+| BA(500, 8) | 2 of 3 | 59,249 · 1,995.6 s | 43,616 · 1,224.8 s | 0.61 (0.47 and 0.81) · 0.74 |
+
+- **G(250, 0.05):** the learned rule is faster on all nine instances (0.67 to 0.88 of the time). A node costs about as much with either rule (3.4 against 3.6 ms), so the gain comes from the smaller trees.
+- **BA(400, 8):** the per-instance ratios spread from 0.27 to 0.92. A node is cheaper with the learned rule (14.6 against 19.4 ms), since `relpscost` still pays for its strong branching on trees of this size.
+- **BA(500, 8):** a single pair takes 40 min to 2 h. One instance (seed 82) reaches the limit with both rules. The learned rule ends it with the better dual bound (173.1 against 177.3, best solution 165).
+
 ## Primal heuristics
 
 In the deployed settings, the primal heuristics take 8 to 19% of the time with the learned rule on all sets but G(200, 0.0625) (3 to 9% with `relpscost`), spread over a dozen of them, while the incumbents come mostly from integral LP solutions, strong branching and the trivial and clique heuristics before the root LP (SCIP's statistics of the [final run](#final-run)). Learning when to run which heuristic (Khalil et al. 2017, Chmiela et al. 2021) can gain at most what an oracle gains: `EXPERIMENT=heuristics` runs, for both rules, the deployed settings, the same without primal heuristics (`oddcycle_cliquelifting_nogomory_noheur.set`: SCIP's "heuristics emphasis off", but the trivial and clique heuristics and `trysol`), and the same starting from an optimal solution (`mis-benchmark --primal-oracle on`: a first solve with the same settings, not measured, gives the solution, which the measured run gets as its first incumbent). Test instances, one session, interleaved on each instance, SCIP seed 0; all 600 runs are solved.
