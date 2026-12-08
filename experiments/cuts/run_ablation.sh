@@ -14,6 +14,9 @@
 #   SETS               sets to run, comma-separated (default: er150,ba250)
 #   CONFIGS            configurations to run, comma-separated (default: all)
 #   INSTANCES_PER_SET  first instances of each set (default: all)
+#   INSTANCE_ORDER     file of instance names (NAME.mis), one per line: the
+#                      instances of a set are run in that order, those it
+#                      does not list after them by name (default: by name)
 #   TIME_LIMIT         seconds per run (default 600)
 #   SEEDS              SCIP seeds, comma-separated (default 0)
 #   EXPERIMENT         name of a separate experiment: its runs and tables go
@@ -111,6 +114,13 @@ ALL_SETS=(
     "ba500_k4 data/instances/gasse/ba500_k4 $BA_MLP"
     "ba1000_k4 data/instances/gasse/ba1000_k4 $BA_MLP"
     "ba1500_k4 data/instances/gasse/ba1500_k4 $BA_MLP"
+    # Real graphs, without retraining (experiments/dimacs/prepare_instances.py):
+    # graphs of the DIMACS coloring benchmark and complements of those of the
+    # clique benchmark, split by experiments/dimacs/split_instances.py into
+    # those relpscost solves within 60 s in the final configuration and the
+    # others.
+    "dimacs_easy data/instances/dimacs/easy $ER_MLP"
+    "dimacs_hard data/instances/dimacs/hard $ER_MLP"
 )
 
 # Configurations: name, preset, parameter file (- for none), rule, cut
@@ -208,7 +218,11 @@ log() {
 
 # Instances of a set, in a fixed order.
 instances_of() {
-    find "$1" -maxdepth 1 -name '*.mis' | sort | head -n "$INSTANCES_PER_SET"
+    find "$1" -maxdepth 1 -name '*.mis' | sort |
+        awk -v order="${INSTANCE_ORDER:-}" '
+            BEGIN { if (order != "") while ((getline name < order) > 0) rank[name] = ++count }
+            { name = $0; sub(/.*\//, "", name); print ((name in rank) ? rank[name] : count + NR) "\t" $0 }' |
+        sort -n -k1,1 | cut -f2- | head -n "$INSTANCES_PER_SET"
 }
 
 total=0
@@ -336,9 +350,9 @@ for entry in "${ALL_SETS[@]}"; do
                 status=$(cut -d, -f7 <<< "$last")
                 note=""
                 [[ "$status" != OPTIMAL ]] && note="  $status"
-                log "$(printf '[%*d/%d] %-*s %-*s %-*s %s | elapsed %dh%02d, about %dh%02d left%s' \
+                log "$(printf '[%*d/%d] %-*s %-*s %-*s s%-2s %s | elapsed %dh%02d, about %dh%02d left%s' \
                     "${#total}" "$done_runs" "$total" "$name_width" "$name" "$base_width" "$base" \
-                    "$config_width" "$config_name" "$result" \
+                    "$config_width" "$config_name" "$seed" "$result" \
                     $((elapsed / 3600)) $((elapsed % 3600 / 60)) \
                     $((remaining / 3600)) $((remaining % 3600 / 60)) "$note")"
             done
