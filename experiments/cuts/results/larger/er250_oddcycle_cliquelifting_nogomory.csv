@@ -8,3 +8,4 @@ erdos_renyi_n250_p0_05_seed86.mis,250,1516,default+oddcycle_cliquelifting_nogomo
 erdos_renyi_n250_p0_05_seed87.mis,250,1550,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,175217,17745427,749.453,70,70,91.2324,87.4417,191007,0,0,0,0,0,0,mis
 erdos_renyi_n250_p0_05_seed88.mis,250,1551,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,825441,69934875,2856.31,69,69,91.7196,88.4302,603626,0,0,0,0,0,0,mis
 erdos_renyi_n250_p0_05_seed89.mis,250,1587,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,785102,68455621,2798.81,68,68,90.8529,87.1611,724902,0,0,0,0,0,0,mis
+erdos_renyi_n250_p0_05_seed90.mis,250,1470,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,134085,13228154,564.463,73,73,95,89.9336,142949,0,0,0,0,0,0,mis
