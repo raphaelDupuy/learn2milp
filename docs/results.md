@@ -1,6 +1,6 @@
 # Results
 
-Learned branching rules (see [learning-to-branch.md](learning-to-branch.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](learning-to-branch.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings, the primal heuristics and the setting of Gasse et al., then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
+Learned branching rules (see [method.md](method.md)) compared with SCIP's default rule, `relpscost` (how the rules work: [Branching in SCIP](method.md#branching-in-scip)). Unless a section says otherwise, node counts and times are shifted geometric means over the instances and SCIP seeds, as computed by `mis-benchmark` (shift 100 for nodes, 1 s for times), and a ratio between two rules is the geometric mean of the per-instance ratios; models and result tables are in `experiments/`. Later sections turn to the cutting planes, the solver settings, the primal heuristics and the setting of Gasse et al., then to other problems: a pilot on the job shop, a pilot on minimum dominating set and set cover, the learned rule on the dominating set and on set cover, and combinatorial auctions.
 
 ## Summary of maximum independent set
 
@@ -73,7 +73,7 @@ The training seed moves the node counts by about 2%. The model trained on Erdős
 
 ## Graph neural network
 
-A graph neural network over the candidates of the node (`--hidden 32 --graph-layers 2`, see [learning-to-branch.md](learning-to-branch.md#graph-models)) imitates the expert better than the multilayer perceptron trained on the same samples, on every validation set and at every epoch, and yet explores more nodes in SCIP. Validation metrics of the exported model; node counts on the test sets as above, two values for two training seeds:
+A graph neural network over the candidates of the node (`--hidden 32 --graph-layers 2`, see [method.md](method.md#graph-models)) imitates the expert better than the multilayer perceptron trained on the same samples, on every validation set and at every epoch, and yet explores more nodes in SCIP. Validation metrics of the exported model; node counts on the test sets as above, two values for two training seeds:
 
 | Model | Training samples | Validation accuracy | Validation score ratio | Barabási–Albert test | Erdős–Rényi test | Transfer |
 |---|---|---|---|---|---|---|
@@ -92,7 +92,7 @@ This network sees only the candidates and the edges between them. The reference 
 
 ## Bipartite graph model
 
-The bipartite model (`--hidden 32 --bipartite-rounds 1`, see [learning-to-branch.md](learning-to-branch.md#graph-models)) follows Gasse et al. (2019) on the free vertices and the edge constraints between them, without the constraint duals that the samples do not record. Trained on the same Barabási–Albert samples as `mlp32_ba1` (expert + mix1, 20 epochs, 9 minutes on a GTX 1050 Ti), it sits between the perceptron and the candidate graph model offline and explores the most nodes of the three in SCIP, while each node costs about 0.9 ms more to score:
+The bipartite model (`--hidden 32 --bipartite-rounds 1`, see [method.md](method.md#graph-models)) follows Gasse et al. (2019) on the free vertices and the edge constraints between them, without the constraint duals that the samples do not record. Trained on the same Barabási–Albert samples as `mlp32_ba1` (expert + mix1, 20 epochs, 9 minutes on a GTX 1050 Ti), it sits between the perceptron and the candidate graph model offline and explores the most nodes of the three in SCIP, while each node costs about 0.9 ms more to score:
 
 | Model | Validation accuracy | Validation score ratio | Barabási–Albert test nodes | Time per instance |
 |---|---|---|---|---|
@@ -118,7 +118,7 @@ The pruning accounts for about 30% of the expert's tree (47% more nodes without 
 
 ## Lookback
 
-The lookback options (`--smoothing`, `--lookback-weight`, see [learning-to-branch.md](learning-to-branch.md#lookback)) were tried on the perceptron, with the recipes of `mlp32_h2` and `mlp32_ba1`: smoothing $`\varepsilon = 0.1`$ alone (`_z`), smoothing and the Parent-as-Target term with $`\lambda = 0.2`$, the choice of Gupta et al. (2022) for independent sets (`_zpat`), and the term alone (`_ypat`). Test nodes, training seed 0 (reference: two seeds):
+The lookback options (`--smoothing`, `--lookback-weight`, see [method.md](method.md#lookback)) were tried on the perceptron, with the recipes of `mlp32_h2` and `mlp32_ba1`: smoothing $`\varepsilon = 0.1`$ alone (`_z`), smoothing and the Parent-as-Target term with $`\lambda = 0.2`$, the choice of Gupta et al. (2022) for independent sets (`_zpat`), and the term alone (`_ypat`). Test nodes, training seed 0 (reference: two seeds):
 
 | Variant | Erdős–Rényi test | Barabási–Albert test |
 |---|---|---|
@@ -131,7 +131,7 @@ All the differences are within the noise of the training seed, and the validatio
 
 ## Strong branching on the model's first candidates
 
-Strong branching does what no imitation can: it proves that a node can be pruned before creating its children. With `--strong-branching K` (see [learning-to-branch.md](learning-to-branch.md#3-evaluation-inside-scip)), the learned rule runs it on the K candidates its model ranks first. Shifted geometric means over the 60 test runs, times on an idle machine, `mlp32_h2` on Erdős–Rényi graphs and `mlp32_ba1` on Barabási–Albert graphs:
+Strong branching does what no imitation can: it proves that a node can be pruned before creating its children. With `--strong-branching K` (see [method.md](method.md#3-evaluation-inside-scip)), the learned rule runs it on the K candidates its model ranks first. Shifted geometric means over the 60 test runs, times on an idle machine, `mlp32_h2` on Erdős–Rényi graphs and `mlp32_ba1` on Barabási–Albert graphs:
 
 | Rule | Erdős–Rényi nodes | time | Barabási–Albert nodes | time |
 |---|---|---|---|---|
@@ -850,7 +850,7 @@ The rules ran in two sessions (`mlp32`, then `mlp32_dagger1` with `relpscost` ag
 
 ## Set cover
 
-The chain on set cover (`--problem setcover`, `experiments/sc500/`), with the generator of Gasse et al. (2019) used in the covering pilot: 1,000 columns, density 0.05, costs 1 to 100. The training (seeds 1 to 60), validation (61 to 80) and test (81 to 100) instances have 500 rows, the training size of Gasse et al.; instances with 1,000 rows measure the transfer to larger instances without retraining: the 20 of the pilot (seeds 1 to 20) and 30 more (seeds 21 to 50). 30 instances of each size from 400 to 1,000 rows (seeds 101 to 130) trace the curve along the size. The columns take the place of the vertices, in a graph without edges: the features of the graph are constant there, and the covering features ([learning-to-branch.md](learning-to-branch.md#1-features)) describe each column through its rows.
+The chain on set cover (`--problem setcover`, `experiments/sc500/`), with the generator of Gasse et al. (2019) used in the covering pilot: 1,000 columns, density 0.05, costs 1 to 100. The training (seeds 1 to 60), validation (61 to 80) and test (81 to 100) instances have 500 rows, the training size of Gasse et al.; instances with 1,000 rows measure the transfer to larger instances without retraining: the 20 of the pilot (seeds 1 to 20) and 30 more (seeds 21 to 50). 30 instances of each size from 400 to 1,000 rows (seeds 101 to 130) trace the curve along the size. The columns take the place of the vertices, in a graph without edges: the features of the graph are constant there, and the covering features ([method.md](method.md#1-features)) describe each column through its rows.
 
 The trees are very uneven at this size (`relpscost` needs from a few nodes to more than 10,000) and the expert makes about one node per second, so each collection stops after 300 nodes or 30 minutes (`experiments/sc500/build_dataset.sh`). 53 of the 60 training trees are complete; the training set has 5,465 samples, 3,428 of them usable, and took about an hour of computing.
 
@@ -927,7 +927,7 @@ With SCIP's default settings, which separate cuts at the nodes, the learned rule
 
 ### Headroom of imitation and strong branching near the root
 
-How many nodes would a perfect imitation of the expert save? `experiments/sc500/run_headroom.sh` runs the expert with and without its pruning ([Branching in SCIP](learning-to-branch.md#branching-in-scip)) on the 500-row test instances, SCIP seed 0, with the two models and `relpscost`; all 100 runs are solved:
+How many nodes would a perfect imitation of the expert save? `experiments/sc500/run_headroom.sh` runs the expert with and without its pruning ([Branching in SCIP](method.md#branching-in-scip)) on the 500-row test instances, SCIP seed 0, with the two models and `relpscost`; all 100 runs are solved:
 
 | Test, 500 rows | Nodes | Seconds |
 |---|---|---|
@@ -1004,7 +1004,7 @@ At 100 × 500, `relpscost` needs 11 nodes, and `vanillafullstrong` explores more
 
 ## Combinatorial auctions
 
-The chain on combinatorial auctions (`--problem cauctions`, `experiments/ca200/`): 200 items and 1,000 bids, training seeds 1 to 60, validation 61 to 80, test 81 to 100, and 20 instances of 300 items and 1,500 bids (seeds 1 to 20) for the transfer without retraining. The bids are the vertices of their conflict graph (mean degree about 130), so the 44 features of the graph apply, and 17 packing features describe each bid through its items ([learning-to-branch.md](learning-to-branch.md#1-features)). Presolve may not aggregate bids: it merged two bids into one column or replaced a bid by a sum of others on about 7 instances in 100, and the chain needs one column per bid. `relpscost` takes the same time either way (0.98 on 5 instances).
+The chain on combinatorial auctions (`--problem cauctions`, `experiments/ca200/`): 200 items and 1,000 bids, training seeds 1 to 60, validation 61 to 80, test 81 to 100, and 20 instances of 300 items and 1,500 bids (seeds 1 to 20) for the transfer without retraining. The bids are the vertices of their conflict graph (mean degree about 130), so the 44 features of the graph apply, and 17 packing features describe each bid through its items ([method.md](method.md#1-features)). Presolve may not aggregate bids: it merged two bids into one column or replaced a bid by a sum of others on about 7 instances in 100, and the chain needs one column per bid. `relpscost` takes the same time either way (0.98 on 5 instances).
 
 The collection stops at 300 nodes per instance: the expert takes about 0.8 s per node, with about 130 candidates. 40 of the 60 training instances and 16 of the 20 validation instances reach the limit; the samples cover 12,396 training nodes and 4,447 validation nodes. Two perceptrons with two hidden layers of 32, 20 epochs: `mlp32` on all the features, `mlp32_graph` without the packing features. They pick the expert's candidate at 28 and 27% of the validation nodes, and have it among their first five at 67 and 65%.
 

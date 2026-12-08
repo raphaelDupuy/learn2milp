@@ -17,10 +17,11 @@ Update the package list and install the required development tools:
 
 ```bash
 sudo apt update
-sudo apt install -y build-essential cmake git libmpfr-dev
+sudo apt install -y build-essential cmake git libgmp-dev libmpfr-dev libreadline-dev zlib1g-dev \
+    libboost-dev libboost-program-options-dev libboost-iostreams-dev libtbb-dev
 ```
 
-Additional dependencies may be required depending on the SCIP build configuration.
+GMP, Boost and TBB are needed by PaPILO, SCIP's parallel presolve library, which the results were obtained with.
 
 ## 2. Download and extract SCIP
 
@@ -51,12 +52,10 @@ Configure the build:
 ```bash
 cmake -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INSTALL_PREFIX=/usr/local \
-    -DAUTOBUILD=ON \
-    -DPAPILO=OFF
+    -DCMAKE_INSTALL_PREFIX=/usr/local
 ```
 
-`PAPILO=OFF` disables the optional PaPILO component. This can reduce compilation time and memory consumption when PaPILO is not needed.
+The output of the configuration should list PaPILO as found. Without it (`-DPAPILO=OFF`), presolve differs, and so do the search trees: node counts would not match the result tables.
 
 ## 4. Build and install SCIP
 
@@ -134,12 +133,13 @@ The build produces the following executables:
 
 - `learn2milp`: interactive terminal menu (see [interactive-menu.md](interactive-menu.md));
 - `mis-generator`: MIS instance generator;
+- `jssp-generator`: job-shop instance generator;
 - `mis-collector`: strong branching dataset collector;
 - `mis-featurizer`: computes training tables from collected samples;
 - `mis-benchmark`: branching rule benchmark;
 - one `test_*` executable per test.
 
-The four `mis-*` tools are described in [command-line-tools.md](command-line-tools.md).
+The tools are described in [command-line-tools.md](command-line-tools.md).
 
 ## 8. Run the tests
 
@@ -159,4 +159,4 @@ Only needed to train models:
 uv sync
 ```
 
-Python scripts are then run with `uv run python ml/...` (see [learning-to-branch.md](learning-to-branch.md)).
+Python scripts are then run with `uv run python ml/...` (see [method.md](method.md)).

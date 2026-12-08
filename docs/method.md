@@ -1,6 +1,6 @@
 # Learning a branching rule
 
-The first learned rule ranks the branching candidates of a node with a small neural network and branches on the best one. It imitates the full strong branching expert recorded by the data collection (see [command-line-tools.md](command-line-tools.md#mis-collector-strong-branching-samples)). Results are in [results.md](results.md).
+The first learned rule ranks the branching candidates of a node with a small neural network and branches on the best one. It imitates the full strong branching expert recorded by the data collection (see [command-line-tools.md](command-line-tools.md#mis-collector-strong-branching-samples)). Results are in [results/mis.md](results/mis.md) for maximum independent set and in [results/other-problems.md](results/other-problems.md) for the other problems.
 
 ## Branching in SCIP
 
@@ -53,7 +53,7 @@ uv run python ml/train_branching_model.py \
 
 The script reports, on the validation set, how the decisions of the model compare with the expert's: `accuracy` (same candidate), `top5` (the expert's candidate is among the model's five best) and `score ratio` (strong branching score of the model's candidate divided by the best score of the node; 1 means as good as the expert). It writes the model as a text file, checks that this file reproduces the decisions of the trained network, and stores the training history next to it as JSON.
 
-`--train` and `--valid` accept several directories, aggregated into one dataset; the metrics are also reported per validation directory. The candidates of all samples are stored one after the other, without padding, so that a family with many candidates per node does not inflate the others: training on Erdős–Rényi and Barabási–Albert samples together (200,000 samples, see [results.md](results.md#training-on-barabásialbert-graphs)) peaks at 5.3 GB.
+`--train` and `--valid` accept several directories, aggregated into one dataset; the metrics are also reported per validation directory. The candidates of all samples are stored one after the other, without padding, so that a family with many candidates per node does not inflate the others: training on Erdős–Rényi and Barabási–Albert samples together (200,000 samples, see [results/mis.md](results/mis.md#2-the-learned-rule-against-scips-rules)) peaks at 5.3 GB.
 
 ### Graph models
 
@@ -111,7 +111,7 @@ The `mislearned` rule loads a model file and evaluates it in C at every node. A 
 
 The rule scores all the candidates of a node at once (`MISevaluateBranchingModelOnNode`), which graph models need; a multilayer perceptron gives the same scores as before, bit for bit. On real samples, the scores computed in C agree with those of the Python model file to about $`10^{-14}`$ for a graph model and $`10^{-7}`$ for a bipartite one (whose constraint inputs are rounded to single precision in Python), with the same choice at every node; tests solve an instance with each kind of model while an independent implementation recomputes every score.
 
-With `--strong-branching K`, the rule runs strong branching, as the `misfullstrong` expert does, on the K candidates the model scores highest, then branches on the best of them by strong branching score, or prunes the node when strong branching proves that its bound reaches the cutoff. The candidates are evaluated in the order of the LP candidates and the first best one wins, so that with as many candidates as the node has the rule makes the expert's decisions exactly (a test checks it). Strong branching costs two LP solves per evaluated candidate; it gives back the pruning that a learned rule alone cannot do (see [results.md](results.md#how-far-imitation-can-go)). With `--fallback-depth D`, the rule does not run at the nodes of depth below D, and SCIP calls the rule of next priority, `relpscost`: strong branching, with all its side effects, near the root, and the model below (see [results.md](results.md#headroom-of-imitation-and-strong-branching-near-the-root)).
+With `--strong-branching K`, the rule runs strong branching, as the `misfullstrong` expert does, on the K candidates the model scores highest, then branches on the best of them by strong branching score, or prunes the node when strong branching proves that its bound reaches the cutoff. The candidates are evaluated in the order of the LP candidates and the first best one wins, so that with as many candidates as the node has the rule makes the expert's decisions exactly (a test checks it). Strong branching costs two LP solves per evaluated candidate; it gives back the pruning that a learned rule alone cannot do (see [results/mis.md](results/mis.md#3-how-much-better-imitation-could-do)). With `--fallback-depth D`, the rule does not run at the nodes of depth below D, and SCIP calls the rule of next priority, `relpscost`: strong branching, with all its side effects, near the root, and the model below (see [results/other-problems.md](results/other-problems.md#6-what-holds-on-every-problem)).
 
 A model can also be tried on one instance, or compared with other rules and models, from the [interactive menu](interactive-menu.md).
 
