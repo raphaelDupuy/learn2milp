@@ -234,6 +234,12 @@ SCIP_RETCODE buildProblemModel(
         // takes 0.98 of its time with full presolve (geometric mean).
         SCIP_CALL(SCIPsetBoolParam(scip, "presolving/donotaggr", TRUE));
         SCIP_CALL(SCIPsetBoolParam(scip, "presolving/donotmultaggr", TRUE));
+
+        // With both flags set, the dual presolving of SCIP 10.1.0's set
+        // packing handler returns wrong optima (2 of 60 instances of
+        // ca200, and seeds 2 and 5 of test_CombinatorialAuction); without
+        // it, every known case is solved to its true optimum.
+        SCIP_CALL(SCIPsetBoolParam(scip, "constraints/setppc/dualpresolving", FALSE));
         return SCIP_OKAY;
     }
 

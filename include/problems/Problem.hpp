@@ -101,7 +101,9 @@ std::vector<double> objectiveCoefficients(const ProblemInstance& instance);
  * valid. For the combinatorial auction, it also forbids the aggregation
  * of variables in presolve (presolving/donotaggr and
  * presolving/donotmultaggr), so that every vertex keeps its own LP column
- * and a known state.
+ * and a known state, and turns off the dual presolving of set packing
+ * constraints, which gives wrong optima in SCIP 10.1.0 when aggregations
+ * are forbidden.
  */
 SCIP_RETCODE buildProblemModel(
     SCIP* scip,
