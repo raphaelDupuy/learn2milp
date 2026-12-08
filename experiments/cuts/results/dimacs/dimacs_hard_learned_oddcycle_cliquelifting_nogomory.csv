@@ -1,0 +1,7 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,581553,57664016,3600,50,55,55,55,568214,0,0,0,0,131.743,31.9128,mis
+clq_sanr200-0-9.mis,200,2037,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,70689,4458373,167.222,42,42,60.2534,59.5479,33951,0,0,0,0,7.33218,2.62789,mis
+col_le450_15c.mis,450,16680,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,481782,29152479,2297.13,41,41,49.5579,49.0336,56085,0,0,0,0,161.901,22.5938,mis
+col_le450_15d.mis,450,16750,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,697075,47508988,3600,41,44.4821,50.3066,49.8367,77273,0,0,0,0,233.399,32.2208,mis
+col_le450_5a.mis,450,5714,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,188184,45233557,3600,90,95.1809,104.477,104.138,36368,0,0,0,0,123.283,20.4876,mis
+col_le450_5b.mis,450,5734,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,183154,45160198,3600,90,95.5002,105.593,104.965,41268,0,0,0,0,123.812,20.1816,mis

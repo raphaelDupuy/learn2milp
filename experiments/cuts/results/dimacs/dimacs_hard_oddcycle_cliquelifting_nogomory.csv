@@ -1,0 +1,7 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,450572,44838110,2858.44,55,55,55,55,92478,0,0,0,0,0,0,mis
+clq_sanr200-0-9.mis,200,2037,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,105671,6409329,254.792,42,42,60.2534,59.0535,56385,0,0,0,0,0,0,mis
+col_le450_15c.mis,450,16680,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,358044,27411223,2203.54,41,41,49.5579,48.6993,58420,0,0,0,0,0,0,mis
+col_le450_15d.mis,450,16750,default+oddcycle_cliquelifting_nogomory,relpscost,0,TIMELIMIT,0,600554,46385480,3600,41,44.0053,50.3066,49.543,104819,0,0,0,0,0,0,mis
+col_le450_5a.mis,450,5714,default+oddcycle_cliquelifting_nogomory,relpscost,0,TIMELIMIT,0,164984,40413922,3600,90,95.1694,104.477,103.706,68196,0,0,0,0,0,0,mis
+col_le450_5b.mis,450,5734,default+oddcycle_cliquelifting_nogomory,relpscost,0,TIMELIMIT,0,163531,40828881,3600,90,95.3609,105.593,104.46,47092,0,0,0,0,0,0,mis
