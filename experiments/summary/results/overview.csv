@@ -1,0 +1,27 @@
+problem,kind,instances,measure,ratio,low,high,count
+"Independent set, Erdős–Rényi, cuts at the root",training size,G(125),time,0.6165,0.5819,0.6517,20
+"Independent set, Erdős–Rényi, cuts at the root",training size,G(125),nodes,0.7322,0.6696,0.8023,20
+"Independent set, Erdős–Rényi, cuts at the root",larger instances,G(200),time,0.8471,0.7872,0.9013,10
+"Independent set, Erdős–Rényi, cuts at the root",larger instances,G(200),nodes,0.8247,0.7733,0.8766,10
+"Independent set, Erdős–Rényi, deployed settings",training size,G(125),time,0.4829,0.449,0.5204,20
+"Independent set, Erdős–Rényi, deployed settings",training size,G(125),nodes,0.913,0.8291,1.011,20
+"Independent set, Erdős–Rényi, deployed settings",larger instances,G(250),time,0.765,0.7233,0.8092,10
+"Independent set, Erdős–Rényi, deployed settings",larger instances,G(250),nodes,0.8228,0.7723,0.879,10
+"Independent set, Barabási–Albert, cuts at the root",training size,BA(200),time,0.4372,0.41,0.4689,20
+"Independent set, Barabási–Albert, cuts at the root",training size,BA(200),nodes,1.0187,0.8874,1.1777,20
+"Independent set, Barabási–Albert, cuts at the root",larger instances,BA(300),time,0.7448,0.6235,0.8894,10
+"Independent set, Barabási–Albert, cuts at the root",larger instances,BA(300),nodes,0.8944,0.7461,1.0804,10
+"Independent set, Barabási–Albert, deployed settings",training size,BA(200),time,0.3466,0.3184,0.3787,20
+"Independent set, Barabási–Albert, deployed settings",training size,BA(200),nodes,1.2162,0.993,1.4808,20
+"Independent set, Barabási–Albert, deployed settings",larger instances,BA(400),time,0.4938,0.3989,0.6135,10
+"Independent set, Barabási–Albert, deployed settings",larger instances,BA(400),nodes,0.7104,0.584,0.8736,10
+Minimum dominating set,training size,G(150),time,0.4819,0.4073,0.5611,20
+Minimum dominating set,training size,G(150),nodes,0.6924,0.5611,0.8414,20
+Set cover,training size,500 rows,time,0.5638,0.5377,0.5944,20
+Set cover,training size,500 rows,nodes,1.4743,1.3713,1.5802,20
+Set cover,larger instances,"1,000 rows",time,0.5783,0.5307,0.6332,20
+Set cover,larger instances,"1,000 rows",nodes,0.9611,0.8684,1.0688,20
+Combinatorial auction,training size,200 items,time,0.5478,0.5216,0.5767,20
+Combinatorial auction,training size,200 items,nodes,0.9421,0.8368,1.0702,20
+Combinatorial auction,larger instances,300 items,time,0.6693,0.6093,0.7355,20
+Combinatorial auction,larger instances,300 items,nodes,0.8971,0.8097,0.9953,20
