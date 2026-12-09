@@ -49,7 +49,7 @@ The final run made again the configurations of earlier sessions: the trees were 
 
 ## Exactness
 
-- **Every solved run agrees on the optimum of its instance**, whatever the rule or the settings: 17,240 optimal runs over 783 instances and all the problems.
+- **Every solved run agrees on the optimum of its instance**, whatever the rule or the settings: 17,857 optimal runs over 880 instances and all the problems.
 - **The tests compare SCIP's optimum with an enumeration** on small instances of every problem (`ctest`, 32 tests).
 - **That test found a bug of SCIP 10.1.0.**
   - The combinatorial auction forbids the aggregation of variables in presolve, so that every bid keeps its own LP column.

@@ -26,7 +26,7 @@ The rule was built on maximum independent set, then carried over to the minimum 
 **The rule holds on larger instances and on real graphs without retraining.**
 - Graphs up to twice the training size, which take minutes to an hour per instance, keep 0.49 to 0.77 of the time of `relpscost`.
 - Set cover with twice the rows keeps 0.58, and auctions with 1.5 times the items keep 0.67.
-- On real graphs (DIMACS), the gain carries over wherever there is a tree to explore: 0.59 of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within a minute, and slower on none. On the six hard graphs run, it does no better than `relpscost`.
+- On real graphs (DIMACS), the gain carries over wherever there is a tree to explore: 0.59 of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within a minute, and slower on none. On the 19 hard graphs run, it does no better than `relpscost`: 0.86 of its time on the 10 that both solve, from 0.24 to 1.45, and it fails on 2 that `relpscost` solves.
 - On the job shop there was nothing to learn: given the optimum first, the expert's choices do no better than `relpscost`.
 
 **Inference pays for itself.** Features and inference take 2.7 to 4.9% of the solving time on maximum independent set, and 8 to 13% on auctions.
@@ -49,7 +49,7 @@ What this project adds to the usual setting:
 
 ## Limits and next steps
 
-- **Few hard real instances.** On the DIMACS graphs, only 6 of the 27 that `relpscost` does not solve within a minute have been run, with one SCIP seed. On one of them, the learned rule does not find the optimum within the hour that `relpscost` needs.
+- **The lead does not reach the hardest real graphs.** On the DIMACS graphs that `relpscost` does not solve within a minute, the learned rule takes 0.86 of the time of `relpscost` on the 10 that both solve, from 0.24 to 1.45. It fails on 2 graphs that `relpscost` solves within the hour, one on the primal side and one in the proof. These runs use one SCIP seed.
 - **`relpscost` runs with SCIP's default reliability parameters.** A tuned `relpscost` would be a stronger baseline.
 - **Training instances are small.** They solve in seconds; the larger sets test the transfer.
 - **Imitation has reached its limit here.** What remains to try are training signals tied to the whole search.

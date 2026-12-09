@@ -7,7 +7,7 @@ Learned branching inside SCIP 10.1, on maximum independent set over two families
 - **The lead holds on larger graphs without retraining**, more so with cuts at the nodes. Graphs up to twice the training size, which take minutes to an hour per instance, keep 0.49 to 0.77 of the time of `relpscost`.
 - **The two cut decisions measured leave little to learn.** Cut selection at the root and the choice of separators per instance gain at most a few percent. Every gain on the cut side came from fixed settings.
 - **Imitating strong branching better would not pay in the final configuration.** A perfect imitation of the expert would remove at most 16% of the nodes. Doing better would take another training signal than the expert's choices.
-- **On real graphs (DIMACS), the gain carries over wherever there is a tree to explore**: 0.59 [0.53, 0.66] of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within 60 s, and never slower. On the few hard graphs run, it does no better than `relpscost`.
+- **On real graphs (DIMACS), the gain carries over wherever there is a tree to explore**: 0.59 [0.53, 0.66] of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within 60 s, and never slower. On the 19 hard graphs run, it does no better than `relpscost`: 0.86 of its time on the 10 that both solve, and it fails on 2 that `relpscost` solves.
 - **In the setting of Gasse et al. (2019), on their own instances**, the learned rule takes 0.46 of the time of `relpscost` at 1,000 vertices. Their learned rules, measured in SCIP 6, were slower than `relpscost` there, and so is our version of their bipartite model in SCIP 10.1 on larger graphs.
 
 How times and ratios are measured: [protocol](protocol.md).
@@ -213,7 +213,7 @@ Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `g
 
 ### Real graphs
 
-**On the graphs of the DIMACS benchmarks, the model trained on G(125, 0.1) keeps its lead wherever there is a tree to explore. It loses it on the hardest instances.**
+**On the graphs of the DIMACS benchmarks, the model trained on G(125, 0.1) keeps its lead wherever there is a tree to explore. On the hardest graphs, it does no better than `relpscost`.**
 
 - **The instances.**
   - 112 graphs of 23 to 1,035 vertices, with mean degrees from 3 to 223 (`experiments/dimacs/prepare_instances.py`).
@@ -222,7 +222,8 @@ Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `g
   - Graphs with more than 30,000 edges are left out.
 - **The runs.**
   - `mlp32_h2` and `relpscost` in the final configuration, 3,600 s.
-  - A first run of `relpscost` with a limit of 60 s split the graphs: the 85 it solved were run with 3 SCIP seeds. The 27 others were run with seed 0, from the smallest gap left at 60 s to the largest; 6 of them were run.
+  - A first run of `relpscost` with a limit of 60 s split the graphs: the 85 it solved were run with 3 SCIP seeds. The 27 others were run with seed 0, from the smallest gap left at 60 s to the largest.
+  - The first 19 were run. The 8 left (the complements of brock400_1 to brock400_4 and sanr400_0.7, and flat300_20, flat300_26 and flat300_28) kept a gap of 190 to 230% at 60 s. Neither rule solves DSJC500.1 or the complement of C500.9 in 3,600 s, which kept 146 and 166%.
   - Every solved run agrees on the optimum, and the optima of the clique benchmark are the published clique numbers.
 
 | Graphs solved by `relpscost` within 60 s | Instances | Time / `relpscost` | Nodes | Seconds, `relpscost` → learned |
@@ -235,16 +236,33 @@ Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `g
   - On the complement of C125.9, which has the density of the training graphs, it takes 0.43 of the time.
   - On the complement of gen400_p0.9_75 it takes 0.42, and on le450_25c 0.44.
   - On the complements of brock200_2 and brock200_3 it is even (0.98 and 1.01), with trees 2 to 2.5 times larger.
-- **On the hard graphs, it does no better than `relpscost`.**
+- **On the hard graphs, it does no better than `relpscost`.** Of the 19 run, both rules solve 10, `relpscost` alone 2, and neither 7.
+  - On the 10 that both solve, it takes 0.86 of the time of `relpscost`, with as many nodes (1.04). The ratios range from 0.24 to 1.45.
+  - Every graph that both solve, and every graph that only one solves:
 
-| Graph | `relpscost` | Learned rule |
-|---|---|---|
-| sanr200_0.9, complement | 255 s | 167 s |
-| le450_15c | 2,204 s | 2,297 s |
-| gen400_p0.9_55, complement | 2,858 s | not solved: best solution 50, optimum 55 |
-| le450_5a, le450_5b, le450_15d | not solved | not solved, same bounds within 0.5 |
+| Graph | `relpscost`, seconds | Learned rule, seconds | Time ratio | Node ratio |
+|---|---|---|---|---|
+| san400_0.7_3, complement | 423 | 103 | 0.24 | 0.11 |
+| san400_0.7_2, complement | 73 | 46 | 0.64 | 0.90 |
+| sanr200_0.9, complement | 255 | 167 | 0.66 | 0.67 |
+| DSJC250.9 | 163 | 146 | 0.90 | 2.57 |
+| DSJC250.5 | 149 | 153 | 1.03 | 1.44 |
+| le450_15c | 2,204 | 2,297 | 1.04 | 1.35 |
+| sanr200_0.7, complement | 182 | 191 | 1.05 | 1.01 |
+| brock200_4, complement | 98 | 112 | 1.15 | 1.24 |
+| brock200_1, complement | 292 | 369 | 1.26 | 1.20 |
+| gen400_p0.9_65, complement | 457 | 663 | 1.45 | 2.94 |
+| gen400_p0.9_55, complement | 2,858 | not solved: best solution 50, optimum 55 | | |
+| p_hat300-3, complement | 1,172 | not solved: optimum found, bound 42.7 | | |
 
-- **On gen400_p0.9_55, what fails is the primal side.** The learned rule proves the bound of 55 but never finds the hidden clique of 55 vertices, which `relpscost` finds. This is one instance and one SCIP seed.
+- **The two failures are of different kinds.**
+  - On gen400_p0.9_55, the primal side fails. The learned rule proves the bound of 55 but never finds the hidden clique of 55 vertices, which `relpscost` finds.
+  - On p_hat300-3, the proof fails. The learned rule finds the optimum, 36, but its tree is still open after an hour (290,196 nodes, bound 42.7). `relpscost` closes its tree in 122,705 nodes.
+  - Each failure is one instance and one SCIP seed.
+- **On the 7 graphs that neither rule solves, the two rules end close.**
+  - These graphs are C250.9, C500.9, DSJC250.1, DSJC500.1, le450_5a, le450_5b and le450_15d.
+  - The dual bounds at 3,600 s differ by at most 1.1.
+  - The learned rule ends with the better solution on DSJC250.1 (44 against 43) and DSJC500.1 (52 against 49), and the worse one on C500.9 (50 against 52).
 
 Measured with `EXPERIMENT=dimacs` of `run_ablation.sh` (sets `dimacs_easy` and `dimacs_hard`, split by `experiments/dimacs/split_instances.py`); results in `experiments/cuts/results/dimacs/`.
 
