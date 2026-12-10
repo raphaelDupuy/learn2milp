@@ -1,0 +1,20 @@
+# The final configuration (oddcycle_cliquelifting_nogomory.set) with more strong branching: pseudo-costs reliable after 4 to 16 observations.
+# SCIP's defaults: minreliable 1, maxreliable 5, maxlookahead 9, sbiterquot 0.5.
+
+separating/aggregation/freq = 0
+separating/cmir/freq = 0
+separating/flowcover/freq = 0
+separating/gomory/freq = -1
+separating/gomorymi/freq = 0
+separating/impliedbounds/freq = 0
+separating/knapsackcover/freq = 0
+separating/minor/freq = 0
+separating/mixing/freq = 0
+separating/strongcg/freq = 0
+separating/oddcycle/freq = 10
+
+constraints/setppc/cliquelifting = TRUE
+
+# relpscost
+branching/relpscost/minreliable = 4
+branching/relpscost/maxreliable = 16

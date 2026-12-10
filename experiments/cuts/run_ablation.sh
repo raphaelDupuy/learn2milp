@@ -68,6 +68,12 @@ BA_MLP="experiments/ba200_k8/models/mlp32_ba1.model"
 # The graph models of the training sets, for the comparison of the rules.
 ER_MODELS="mlp:$ER_MLP,gnn:experiments/er125_p01/models/gnn32x2_h2.model"
 BA_MODELS="mlp:$BA_MLP,gnn:experiments/ba200_k8/models/gnn32x2_ba1.model,gcnn:experiments/ba200_k8/models/gcnn32x1_ba1.model"
+# The other perceptrons of the model choice, for the validation sets: on
+# Erdős–Rényi, the expert's samples alone (h0) and one on-policy round (h1),
+# against two (mlp32_h2); on Barabási–Albert, the model of Erdős–Rényi (er)
+# and one trained on both families (mix1), against mlp32_ba1.
+ER_VALID_MODELS="mlp:$ER_MLP,h0:experiments/er125_p01/models/mlp32_h0.model,h1:experiments/er125_p01/models/mlp32_h1.model"
+BA_VALID_MODELS="mlp:$BA_MLP,er:$ER_MLP,mix1:experiments/ba200_k8/models/mlp32_mix1.model"
 
 # Sets: name, instance directory, models of the learned rule (a path for
 # the perceptron alone, or kind:path pairs separated by commas).
@@ -95,14 +101,14 @@ ALL_SETS=(
     # on the test sets: seeds 61-80 of the training sizes, and seeds 61-70
     # (mis-generator batch) of the other sets. G(200) comes last, as it
     # takes most of the time.
-    "er125_valid data/instances/er125_p01/valid $ER_MLP"
-    "ba200_valid data/instances/ba200_k8/valid $BA_MLP"
+    "er125_valid data/instances/er125_p01/valid $ER_VALID_MODELS"
+    "ba200_valid data/instances/ba200_k8/valid $BA_VALID_MODELS"
     "er150_d8_valid data/instances/validation/er150_p0054 $ER_MLP"
     "ba250_k6_valid data/instances/validation/ba250_k6 $BA_MLP"
-    "er150_valid data/instances/validation/er150_p0083 $ER_MLP"
-    "ba250_valid data/instances/validation/ba250_k8 $BA_MLP"
+    "er150_valid data/instances/validation/er150_p0083 $ER_VALID_MODELS"
+    "ba250_valid data/instances/validation/ba250_k8 $BA_VALID_MODELS"
     "ba300_valid data/instances/validation/ba300_k8 $BA_MLP"
-    "er200_valid data/instances/validation/er200_p00625 $ER_MLP"
+    "er200_valid data/instances/validation/er200_p00625 $ER_VALID_MODELS"
     # Larger sizes (seeds 81-90, mis-generator batch): G(250, 0.05) keeps the
     # mean degree of G(125, 0.1), BA(400, 8) and BA(500, 8) the k of BA(200, 8).
     "er250 data/instances/generalization/er250_p005 $ER_MLP"
@@ -114,6 +120,9 @@ ALL_SETS=(
     "ba500_k4 data/instances/gasse/ba500_k4 $BA_MLP"
     "ba1000_k4 data/instances/gasse/ba1000_k4 $BA_MLP"
     "ba1500_k4 data/instances/gasse/ba1500_k4 $BA_MLP"
+    # Their own instances, BA(1000, 4) from their generator
+    # (experiments/gasse/generate_instances.py), for the bipartite model.
+    "gasse_ba1000 data/instances/gasse_lp/ba1000_k4 $BA_MODELS"
     # Real graphs, without retraining (experiments/dimacs/prepare_instances.py):
     # graphs of the DIMACS coloring benchmark and complements of those of the
     # clique benchmark, split by experiments/dimacs/split_instances.py into
@@ -177,6 +186,25 @@ ALL_CONFIGS=(
     # rule: with and without its strong branching pruning.
     "fullstrong_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory misfullstrong"
     "fullstrong_nocutoff_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory misfullstrong_nocutoff"
+    # relpscost with other reliability parameters, in the final configuration
+    # (settings/relpscost/).
+    "relpscost_rel05_1 default relpscost/rel05_1 relpscost"
+    "relpscost_rel1_2 default relpscost/rel1_2 relpscost"
+    "relpscost_rel2_8 default relpscost/rel2_8 relpscost"
+    "relpscost_rel4_16 default relpscost/rel4_16 relpscost"
+    "relpscost_look4 default relpscost/look4 relpscost"
+    "relpscost_look18 default relpscost/look18 relpscost"
+    "relpscost_iter025 default relpscost/iter025 relpscost"
+    "relpscost_iter1 default relpscost/iter1 relpscost"
+    # The other perceptrons of the model choice (ER_VALID_MODELS, BA_VALID_MODELS).
+    "learned_h0_study study - mislearned - - - h0"
+    "learned_h1_study study - mislearned - - - h1"
+    "learned_er_study study - mislearned - - - er"
+    "learned_mix1_study study - mislearned - - - mix1"
+    "learned_h0_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory mislearned - - - h0"
+    "learned_h1_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory mislearned - - - h1"
+    "learned_er_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory mislearned - - - er"
+    "learned_mix1_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory mislearned - - - mix1"
     "study_root study root_only relpscost"
     "study_lookahead study - relpscost lookahead"
     "no_node_gomory_lookahead default no_node_gomory relpscost lookahead"
