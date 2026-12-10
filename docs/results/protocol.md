@@ -22,7 +22,24 @@ How the results of [maximum independent set](mis.md) and of the [other problems]
 
 ## Choices made on the test instances
 
-**The models of maximum independent set were compared on the test instances.** `mlp32_h2` and `mlp32_ba1` were kept among perceptrons whose test node counts differ by about as much as two training seeds (2 to 5%), so the choice favours them by a few percent at most. On set cover and the auctions, the model was chosen on the validation instances and measured once on the test; on the dominating set, the figures are those of the first model trained.
+**The models of maximum independent set were compared on the test instances, then checked on the validation instances.** `mlp32_h2` and `mlp32_ba1` were kept among perceptrons whose test node counts differ by about as much as two training seeds (2 to 5%). On the validation instances (`EXPERIMENT=model_choice`, 1,260 runs), the other candidates against the kept model, time with 95% interval · nodes:
+
+| Set | Settings | Erdős–Rényi: expert's samples only (`mlp32_h0`) | one on-policy round (`mlp32_h1`) |
+|---|---|---|---|
+| G(125, 0.1) | study | 1.06 [1.01, 1.10] · 1.13 | 0.97 [0.93, 0.99] · 0.98 |
+| G(125, 0.1) | final | 1.01 [0.96, 1.06] · 1.00 | 1.01 [0.96, 1.06] · 1.01 |
+| G(150, 0.083) | final | 1.04 [0.97, 1.12] · 1.03 | 1.06 [0.98, 1.13] · 1.07 |
+| G(200, 0.0625) | final | 1.44 [1.32, 1.56] · 1.75 | 1.04 [0.94, 1.16] · 1.07 |
+
+| Set | Settings | Barabási–Albert: model of Erdős–Rényi (`mlp32_h2`) | both families (`mlp32_mix1`) |
+|---|---|---|---|
+| BA(200, 8) | study | 0.99 [0.96, 1.03] · 1.02 | 1.02 [0.99, 1.04] · 1.12 |
+| BA(200, 8) | final | 0.99 [0.95, 1.04] · 1.03 | 1.04 [1.01, 1.09] · 1.09 |
+| BA(250, 8) | final | 1.09 [1.02, 1.17] · 1.18 | 1.07 [1.00, 1.15] · 1.16 |
+
+No other candidate is faster, except `mlp32_h1` by 3% in the study settings at the training size. The choice holds. The model trained on the expert's samples alone falls behind as the graphs grow: 1.44 times slower on G(200, 0.0625). The validation instances use 3 SCIP seeds, except G(200, 0.0625), seed 0.
+
+On set cover and the auctions, the model was chosen on the validation instances and measured once on the test; on the dominating set, the figures are those of the first model trained. The reliability parameters of the tuned `relpscost` were chosen on the validation instances too, and measured once on the test.
 
 **The solver settings of the final configuration (clique lifting, odd-cycle cuts, no Gomory cuts) were chosen on the test instances.** They were then measured once more on instances never used for a choice (`EXPERIMENT=validation`, 600 runs):
 
@@ -49,7 +66,7 @@ The final run made again the configurations of earlier sessions: the trees were 
 
 ## Exactness
 
-- **Every solved run agrees on the optimum of its instance**, whatever the rule or the settings: 17,857 optimal runs over 880 instances and all the problems.
+- **Every solved run agrees on the optimum of its instance**, whatever the rule or the settings: 21,367 optimal runs over 880 instances and all the problems.
 - **The tests compare SCIP's optimum with an enumeration** on small instances of every problem (`ctest`, 32 tests).
 - **That test found a bug of SCIP 10.1.0.**
   - The combinatorial auction forbids the aggregation of variables in presolve, so that every bid keeps its own LP column.
@@ -65,10 +82,11 @@ The final run made again the configurations of earlier sessions: the trees were 
 | `summary` | 2, 6 (density) |
 | `headroom`, `strong_branching` | 3 |
 | `clique_lifting`, `learned_oddcycle`, `tuning_learned`, `heuristics`, `node_mechanisms`, `node_gate` | 4, 8 |
-| `validation` | this page |
+| `validation`, `model_choice` | this page |
 | `final` | 5, 6 |
+| `relpscost_tuning` | 5 |
 | `larger` | 6 |
-| `gasse`, `gasse_calibration`, `gasse_headroom`; `gasse_lp` (`experiments/gasse/run_formulations.sh`) | 6 |
+| `gasse`, `gasse_bipartite`, `gasse_calibration`, `gasse_headroom`; `gasse_lp` (`experiments/gasse/run_formulations.sh`) | 6 |
 | `dimacs` (instances from `experiments/dimacs/`) | 6 |
 | `time_profile`, `density_profile` | 7 |
 

@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+erdos_renyi_n200_p0_0625_seed61.mis,200,1281,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,145272,7337647,255.295,53,53,70.1154,68.2719,68597,0,0,0,0,11.6461,6.0489,mis
+erdos_renyi_n200_p0_0625_seed62.mis,200,1224,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,123757,6502305,233.094,54,54,70.8412,68.7373,58450,0,0,0,0,9.96397,5.33409,mis
+erdos_renyi_n200_p0_0625_seed63.mis,200,1240,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,55779,3138346,114.851,55,55,71.6354,69.3506,39420,0,0,0,0,4.6872,2.45398,mis
+erdos_renyi_n200_p0_0625_seed64.mis,200,1211,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,13211,1116687,42.9819,58,58,74.0294,70.7129,17880,0,0,0,0,1.27894,0.629779,mis
+erdos_renyi_n200_p0_0625_seed65.mis,200,1275,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,69196,3950408,148.415,54,54,70.9413,68.653,43226,0,0,0,0,6.08835,3.04279,mis
+erdos_renyi_n200_p0_0625_seed66.mis,200,1247,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,21076,1577819,60.5989,56,56,71.3383,69.1062,25534,0,0,0,0,1.97334,0.983488,mis
+erdos_renyi_n200_p0_0625_seed67.mis,200,1230,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,78741,4775269,170.819,55,55,72.2936,69.6159,52240,0,0,0,0,6.84297,3.49771,mis
+erdos_renyi_n200_p0_0625_seed68.mis,200,1257,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,18874,1326754,50.9091,56,56,71.1119,69.555,19718,0,0,0,0,1.76941,0.874567,mis
+erdos_renyi_n200_p0_0625_seed69.mis,200,1220,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,67618,3809563,140.08,56,56,72.3837,69.5118,41237,0,0,0,0,5.52957,2.93754,mis
+erdos_renyi_n200_p0_0625_seed70.mis,200,1227,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,120423,7050036,250.944,55,55,73.1958,70.4355,77524,0,0,0,0,9.52599,5.13347,mis

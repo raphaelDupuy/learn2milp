@@ -3,12 +3,12 @@
 Learned branching inside SCIP 10.1, on maximum independent set over two families of random graphs. The learned rule is a small perceptron that imitates full strong branching ([method](../method.md)). The reference is `relpscost`, SCIP's default branching rule.
 
 - **The learned rule is faster than `relpscost` on every test set, and not only because it skips strong branching.** With cuts at the root only, it takes 0.62 of the time of `relpscost` on Erdős–Rényi graphs and 0.44 on Barabási–Albert graphs, and 0.63 and 0.52 of the time of `pscost`, which never runs strong branching.
-- **It keeps its lead in a tuned configuration with cuts at the nodes**: 0.26 to 0.67 of the time of `relpscost` with the same settings. Together with these settings, it takes 0.14 to 0.30 of the time of SCIP as shipped; the settings alone take SCIP to 0.35 to 0.95 of its time.
+- **It keeps its lead in a tuned configuration with cuts at the nodes**: 0.26 to 0.67 of the time of `relpscost` with the same settings, and 0.45 to 0.72 of that of `relpscost` with its reliability parameters tuned. Together with these settings, it takes 0.14 to 0.30 of the time of SCIP as shipped; the settings alone take SCIP to 0.35 to 0.95 of its time.
 - **The lead holds on larger graphs without retraining**, more so with cuts at the nodes. Graphs up to twice the training size, which take minutes to an hour per instance, keep 0.49 to 0.77 of the time of `relpscost`.
 - **The two cut decisions measured leave little to learn.** Cut selection at the root and the choice of separators per instance gain at most a few percent. Every gain on the cut side came from fixed settings.
 - **Imitating strong branching better would not pay in the final configuration.** A perfect imitation of the expert would remove at most 16% of the nodes. Doing better would take another training signal than the expert's choices.
 - **On real graphs (DIMACS), the gain carries over wherever there is a tree to explore**: 0.59 [0.53, 0.66] of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within 60 s, and never slower. On the 19 hard graphs run, it does no better than `relpscost`: 0.86 of its time on the 10 that both solve, and it fails on 2 that `relpscost` solves.
-- **In the setting of Gasse et al. (2019), on their own instances**, the learned rule takes 0.46 of the time of `relpscost` at 1,000 vertices. Their learned rules, measured in SCIP 6, were slower than `relpscost` there, and so is our version of their bipartite model in SCIP 10.1 on larger graphs.
+- **In the setting of Gasse et al. (2019), on their own instances**, the learned rule takes 0.46 of the time of `relpscost` at 1,000 vertices, and our version of their bipartite model 0.70. Their bipartite model, measured in SCIP 6, was 1.74 times slower than `relpscost` there.
 
 How times and ratios are measured: [protocol](protocol.md).
 
@@ -36,7 +36,7 @@ At the training sizes, SCIP as shipped solves an instance in about 10 s, and the
 - *Final configuration*: SCIP's defaults, plus odd-cycle cuts at a few depths, clique lifting and no Gomory cuts (`experiments/cuts/settings/oddcycle_cliquelifting_nogomory.set`). It comes out of [section 4](#4-cutting-planes-and-solver-settings).
 
 **Rules.**
-- `relpscost`, `pscost` (pseudo-costs only, no strong branching).
+- `relpscost`, `pscost` (pseudo-costs only, no strong branching), and `relpscost` with tuned reliability parameters ([section 5](#against-a-tuned-relpscost)).
 - The expert, full strong branching (`misfullstrong`), and the same expert without its pruning (`misfullstrong_nocutoff`).
 - The learned rule (`mislearned`):
   - a perceptron with two hidden layers of 32 units and 44 features of the candidate: graph, LP and search history;
@@ -157,6 +157,37 @@ Against `relpscost` with the same settings, the learned branching rule accounts 
 
 Measured with `EXPERIMENT=final` of `run_ablation.sh`: ten configurations interleaved on each instance, one session, 1,100 runs, all solved.
 
+### Against a tuned `relpscost`
+
+`relpscost` runs strong branching on a candidate until its pseudo-costs are reliable. Eight variants of its parameters were measured in the final configuration, on the validation instances, with 3 SCIP seeds. Time over that of SCIP's parameters (reliable after 1 to 5 observations, lookahead 9, strong branching iterations 0.5 of the node LP iterations):
+
+| Variant | G(125, 0.1) | G(150, 0.083) | BA(200, 8) | BA(250, 8) |
+|---|---|---|---|---|
+| reliable after 0.5 to 1 observations | **0.76** | **0.85** | **0.72** | **0.77** |
+| reliable after 1 to 2 observations | 0.85 | 0.92 | 0.88 | 0.97 |
+| reliable after 2 to 8 observations | 1.05 | 1.07 | 1.05 | 1.04 |
+| reliable after 4 to 16 observations | 1.16 | 1.11 | 1.07 | 1.06 |
+| lookahead 4 | 0.90 | 0.99 | 0.90 | 0.97 |
+| lookahead 18 | 1.06 | 1.02 | 1.08 | 1.12 |
+| strong branching iterations 0.25 | 0.99 | 0.97 | 1.00 | 0.99 |
+| strong branching iterations 1 | 0.98 | 1.02 | 1.00 | 1.05 |
+
+**The best variant runs less strong branching, on both families.** Its trees are 5 to 36% larger, and its nodes cheaper. It was then measured once on the test instances, interleaved with SCIP's parameters and the learned rule. Time ratios with 95% intervals:
+
+| Set | tuned `relpscost` / `relpscost` | learned / tuned `relpscost` | nodes, learned / tuned |
+|---|---|---|---|
+| G(125, 0.1) | 0.79 [0.74, 0.85] | 0.63 [0.60, 0.66] | 0.71 |
+| G(150, 0.083) | 0.87 [0.79, 0.95] | 0.72 [0.67, 0.78] | 0.78 |
+| G(200, 0.0625) | 1.04 [0.96, 1.12] | 0.65 [0.60, 0.69] | 0.66 |
+| BA(200, 8) | 0.73 [0.69, 0.77] | 0.45 [0.41, 0.48] | 0.82 |
+| BA(250, 8) | 0.85 [0.79, 0.93] | 0.49 [0.44, 0.55] | 0.74 |
+| BA(300, 8) | 0.88 [0.81, 0.96] | 0.48 [0.43, 0.54] | 0.64 |
+
+- **Tuning takes back part of the cost of strong branching, not the lead of the learned rule.** The learned rule takes 0.45 to 0.72 of the time of the tuned `relpscost`, against 0.32 to 0.67 of that of `relpscost` with SCIP's parameters in the same session.
+- **The gain of the tuning shrinks with the size.** On G(200, 0.0625), the tuned variant is no faster than SCIP's parameters: a large tree amortizes strong branching.
+
+Measured with `EXPERIMENT=relpscost_tuning` of `run_ablation.sh` (settings in `experiments/cuts/settings/relpscost/`, choice by `experiments/cuts/choose_relpscost.py`). Test: 3 SCIP seeds, except G(200, 0.0625) and BA(300, 8), seed 0.
+
 ## 6. Generalization
 
 ### Larger graphs
@@ -199,7 +230,11 @@ Gasse et al. test on Barabási–Albert graphs of affinity 4. They train on 500 
   - The instances are made by their own generator (`experiments/gasse/generate_instances.py`), BA(1000, 4), 10 instances, their settings.
   - The learned rule explores 0.60 of the nodes of `relpscost`.
 - **Their clique formulation makes no difference.** Against the edge formulation of the same graphs: 1.06 [0.86, 1.25] of the time, 1.08 of the nodes. On graphs this sparse, the greedy clique partition finds few cliques beyond the edges.
-- **Their ratios and ours come from different versions of SCIP.** Their times were measured in SCIP 6.0.1 on other machines, so 0.46 here and 1.74 there are not a direct comparison. Within one setup, the comparison is that of [section 2](#2-the-learned-rule-against-scips-rules) and of the larger graphs: our version of their bipartite model is slower than `relpscost` from BA(250, 8) on (1.6 times at BA(300, 8)), while the perceptron stays faster.
+- **In one setup, on their instances, our version of their bipartite model beats `relpscost`, and the perceptron is faster still.**
+  - The bipartite model, trained on BA(200, 8) without constraint duals, takes 0.70 [0.58, 0.83] of the time of `relpscost`, with 0.90 of its nodes.
+  - The perceptron is 1.51 [1.24, 1.84] times faster than the bipartite model, with 1.5 times fewer nodes.
+  - Their 1.74 was measured in SCIP 6.0.1, on other machines and with their own training, so the gap between 0.70 and 1.74 cannot be split between the solver, the machine and the model.
+  - On our denser graphs, the same bipartite model is slower than `relpscost` from BA(250, 8) on (1.6 times at BA(300, 8)), while the perceptron stays faster.
 - **Their node counts are not comparable with ours.** They average only the instances that every rule solved, which leaves out the hardest ones: full strong branching solved 74 of their 100 runs at 1,000 vertices.
 - **On our generator's graphs of the same size**, the learned rule takes:
   - 0.35 [0.28, 0.43] of the time of `relpscost` in the study settings, at 1,000 vertices;
@@ -209,7 +244,7 @@ Gasse et al. test on Barabási–Albert graphs of affinity 4. They train on 500 
   At 500 vertices, the final configuration solves the instances in 3 nodes, so there is nothing to learn.
 - **A perfect imitation would remove about 17% of the nodes at 1,000 vertices** (3 instances). The trees are only about a hundred nodes, and a collection at that size would cost 40 minutes of expert time per instance.
 
-Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `gasse_headroom` and `larger` of `run_ablation.sh`; results in `experiments/cuts/results/`.
+Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `gasse_bipartite`, `gasse_headroom` and `larger` of `run_ablation.sh`; results in `experiments/cuts/results/`.
 
 ### Real graphs
 

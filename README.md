@@ -13,6 +13,7 @@ The rule was built on maximum independent set, then carried over to the minimum 
 **Branching can be learned from solver data.**
 - The learned rule is faster than `relpscost` on every test set of every problem, at 0.35 to 0.62 of its time at the training size.
 - The gain is more than the cost of strong branching saved. On maximum independent set, the rule also beats `pscost`, which never runs strong branching: 0.63 and 0.52 of its time.
+- Tuning `relpscost` does not close the gap. On maximum independent set, its best reliability parameters, chosen on validation instances, take 0.73 to 1.04 of the time of its defaults, and the learned rule takes 0.45 to 0.72 of the time of the tuned `relpscost` on six test sets.
 
 **The cut decisions measured leave little to learn.**
 - On maximum independent set, a lookahead expert closes no more gap at the root than SCIP's own cut selector.
@@ -36,12 +37,13 @@ The rule was built on maximum independent set, then carried over to the minimum 
 ## How it compares
 
 - **Gasse et al. (2019)** trained a bipartite graph network on the same kind of instances. Measured in SCIP 6, their learned rules were slower than `relpscost` beyond the training size: 1.74 times slower at 1,000 vertices.
-  - On their instances, in SCIP 10.1, the perceptron here takes 0.46 of the time of `relpscost`. The two figures come from different SCIP versions and machines.
-  - Within one setup, our version of their bipartite model is slower than `relpscost` from 250 vertices on, while the perceptron stays faster.
+  - On their instances, in SCIP 10.1 and one setup, our version of their bipartite model takes 0.70 of the time of `relpscost`, and the perceptron 0.46: the perceptron is 1.5 times faster.
+  - On our denser graphs, the bipartite model is slower than `relpscost` from 250 vertices on, while the perceptron stays faster.
 - **Gupta et al. (2020)** kept graph networks for the root and a perceptron elsewhere, because of the cost of inference on CPU. Here a perceptron alone, evaluated in C, costs under 5% of the time.
 
 What this project adds to the usual setting:
 - The learned rule is measured against a tuned configuration with cuts at the nodes, not only in the setting of the training samples.
+- The baseline is tuned too: the reliability parameters of `relpscost` are chosen on validation instances.
 - The gain is split into strong branching saved and better choices, by a comparison with `pscost`.
 - The headroom of imitation is measured.
 - The rule is carried over to four problems with the same chain.
@@ -50,7 +52,7 @@ What this project adds to the usual setting:
 ## Limits and next steps
 
 - **The lead does not reach the hardest real graphs.** On the DIMACS graphs that `relpscost` does not solve within a minute, the learned rule takes 0.86 of the time of `relpscost` on the 10 that both solve, from 0.24 to 1.45. It fails on 2 graphs that `relpscost` solves within the hour, one on the primal side and one in the proof. These runs use one SCIP seed.
-- **`relpscost` runs with SCIP's default reliability parameters.** A tuned `relpscost` would be a stronger baseline.
+- **`relpscost` was tuned on maximum independent set only.** On the other problems, it runs with SCIP's default reliability parameters.
 - **Training instances are small.** They solve in seconds; the larger sets test the transfer.
 - **Imitation has reached its limit here.** What remains to try are training signals tied to the whole search.
 

@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+barabasi_albert_n300_k8_seed61.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,1628,320548,18.1718,100,100,118,110.944,4221,0,0,0,0,0.381015,0.127787,mis
+barabasi_albert_n300_k8_seed62.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,893,171142,9.48953,100,100,114.71,109.531,1633,0,0,0,0,0.206635,0.072845,mis
+barabasi_albert_n300_k8_seed63.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,1149,225333,12.4345,101,101,116.852,110.553,2491,0,0,0,0,0.269005,0.093554,mis
+barabasi_albert_n300_k8_seed64.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,110157,12030220,607.577,91,91,113.127,91,116263,0,0,0,0,17.2987,7.4823,mis
+barabasi_albert_n300_k8_seed65.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,2710,557677,30.2685,96,96,114.169,108.514,7584,0,0,0,0,0.628735,0.21277,mis
+barabasi_albert_n300_k8_seed66.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,1889,299338,15.4693,99,99,114.912,99,3195,0,0,0,0,0.411226,0.145212,mis
+barabasi_albert_n300_k8_seed67.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,1061,174361,9.50516,103,103,117.81,111.754,1554,0,0,0,0,0.23847,0.08306,mis
+barabasi_albert_n300_k8_seed68.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,2690,494963,25.1519,97,97,115.25,109.392,5395,0,0,0,0,0.553254,0.204187,mis
+barabasi_albert_n300_k8_seed69.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,616,136235,7.46711,102,102,117.771,110.558,1467,0,0,0,0,0.15056,0.049661,mis
+barabasi_albert_n300_k8_seed70.mis,300,2336,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,1903,335133,19.0302,99,99,116.848,110.839,3433,0,0,0,0,0.426992,0.154123,mis

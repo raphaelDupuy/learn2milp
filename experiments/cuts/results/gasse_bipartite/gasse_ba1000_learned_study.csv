@@ -1,0 +1,11 @@
+instance,n,m,settings,rule,seed,status,solved,nodes,lp_iterations,time_seconds,primal_bound,dual_bound,root_first_lp_bound,root_dual_bound,cuts_applied,lookahead_scored,lookahead_improving,gate_separated,gate_skipped,features_seconds,inference_seconds,problem
+gasse_n1000_a4_seed81.mis,1000,3984,study,mislearned,0,OPTIMAL,1,4245,584250,63.3798,452,452,500,466.66,226,0,0,0,0,7.94149,1.16274,mis
+gasse_n1000_a4_seed82.mis,1000,3984,study,mislearned,0,OPTIMAL,1,694,172041,22.4634,458,458,500,468.483,222,0,0,0,0,1.71563,0.211867,mis
+gasse_n1000_a4_seed83.mis,1000,3984,study,mislearned,0,OPTIMAL,1,433,91630,14.8864,460,460,500,469.273,207,0,0,0,0,0.928879,0.12932,mis
+gasse_n1000_a4_seed84.mis,1000,3984,study,mislearned,0,OPTIMAL,1,5312,782191,82.2652,452,452,500,467.445,230,0,0,0,0,10.9176,1.52239,mis
+gasse_n1000_a4_seed85.mis,1000,3984,study,mislearned,0,OPTIMAL,1,3787,519612,56.6227,453,453,500,466,223,0,0,0,0,6.91694,1.02863,mis
+gasse_n1000_a4_seed86.mis,1000,3984,study,mislearned,0,OPTIMAL,1,3420,401944,47.9183,456,456,500,468.674,219,0,0,0,0,5.76,0.885894,mis
+gasse_n1000_a4_seed87.mis,1000,3984,study,mislearned,0,OPTIMAL,1,146,61038,12.677,463,463,500,469.553,209,0,0,0,0,0.423716,0.050555,mis
+gasse_n1000_a4_seed88.mis,1000,3984,study,mislearned,0,OPTIMAL,1,7007,1026175,106.108,452,452,500,467.645,216,0,0,0,0,14.7618,2.01513,mis
+gasse_n1000_a4_seed89.mis,1000,3984,study,mislearned,0,OPTIMAL,1,145,52799,11.6959,466,466,500,473.169,202,0,0,0,0,0.315565,0.045468,mis
+gasse_n1000_a4_seed90.mis,1000,3984,study,mislearned,0,OPTIMAL,1,131,38128,9.18786,465,465,500,471.24,191,0,0,0,0,0.271486,0.038225,mis
