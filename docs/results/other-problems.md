@@ -9,8 +9,8 @@ The chain built for maximum independent set ([results](mis.md), [method](../meth
 
 | Problem | Training size | Test: time / `relpscost` | nodes | Larger instances: time | Perfect imitation / learned, nodes |
 |---|---|---|---|---|---|
-| Dominating set | G(150, 0.067) | 0.48 | 0.68 | | 0.79 (seed 0) |
-| Set cover | 500 rows × 1,000 columns | 0.56 | 3.0 | 0.58 (1,000 rows) | 0.80 |
+| Dominating set | G(150, 0.067) | 0.48 | 0.69 | | 0.80 (seed 0) |
+| Set cover | 500 rows × 1,000 columns | 0.56 | 1.47 | 0.58 (1,000 rows) | 0.87 |
 | Combinatorial auctions | 200 items × 1,000 bids | 0.55 | 0.94 | 0.67 (300 × 1,500) | |
 
 Ratios are geometric means of the per-instance ratios, test instances, 3 SCIP seeds ([protocol](protocol.md)).
@@ -48,17 +48,17 @@ No data was collected. What the MILP lacks on this problem is the propagation of
 
 **The problem.** The fewest vertices such that every vertex is chosen or has a chosen neighbour, on the same Erdős–Rényi graphs as maximum independent set, G(150, 0.067). The collector, the 44 features and the learned rule serve it unchanged (`--problem dominating`, `experiments/dom_er150/`).
 
-**The learned rule takes 0.48 of the time of `relpscost` and explores 0.68 of its nodes**, on all 60 test runs. Both gains are larger than on maximum independent set in the same settings.
+**The learned rule takes 0.48 of the time of `relpscost` and explores 0.69 of its nodes**, on all 60 test runs. Both gains are larger than on maximum independent set in the same settings.
 
 | Test, 3 SCIP seeds | Nodes | Seconds | Time ratio | Node ratio |
 |---|---|---|---|---|
 | `relpscost` | 2,033 | 5.9 | 1 | 1 |
-| learned rule | 1,377 | 3.0 | 0.48 | 0.68 |
-| learned rule, one on-policy round | 1,315 | 3.0 | 0.47 | 0.65 |
+| learned rule | 1,377 | 3.0 | 0.48 | 0.69 |
+| learned rule, one on-policy round | 1,315 | 3.0 | 0.47 | 0.66 |
 
-- **Against `pscost`**, the learned rule takes 0.58 of the time and explores 0.43 of the nodes.
+- **Against `pscost`**, the learned rule takes 0.58 of the time and explores 0.46 of the nodes.
 - **With SCIP's default settings**, it takes 0.41 of the time of `relpscost`.
-- **One on-policy round changes nothing measurable** (4% of the nodes, within the noise). The model trained on the expert's samples alone is already close to the expert: a perfect imitation would explore 0.79 of its nodes on seed 0, against 0.70 on maximum independent set.
+- **One on-policy round changes nothing measurable** (4% of the nodes, within the noise). The model trained on the expert's samples alone is already close to the expert: a perfect imitation would explore 0.80 of its nodes on seed 0, against 0.70 on maximum independent set.
 - **The covering features of set cover (section 4) also help here**: 9% fewer nodes and 8% less time on the validation instances.
 
 ## 4. Set cover
@@ -82,12 +82,12 @@ Without the covering features, the trees are 1.8 times larger. The estimates of 
 |---|---|---|---|---|---|---|---|
 | `relpscost`, seconds | 3.9 | 7.1 | 10.8 | 14.7 | 22.2 | 35.1 | 59.4 |
 | learned / `relpscost`, time | 0.63 | 0.58 | 0.53 | 0.50 | 0.52 | 0.54 | 0.60 |
-| learned / `relpscost`, nodes | 4.4 | 3.0 | 1.7 | 1.4 | 1.4 | 1.1 | 1.0 |
+| learned / `relpscost`, nodes | 1.42 | 1.35 | 1.32 | 1.18 | 1.12 | 1.02 | 0.99 |
 
-- **At the training size, the gain is mostly the strong branching it skips.** The trees of the learned rule are three times larger than those of `relpscost`, and `pscost` alone already takes 0.59 of the time of `relpscost`. The learned rule is only 7% faster than `pscost` at 500 rows, but 0.66 of its time at 1,000 rows.
+- **At the training size, the gain is mostly the strong branching it skips.** The trees of the learned rule are 1.5 times larger than those of `relpscost`, and `pscost` alone already takes 0.59 of the time of `relpscost`. The learned rule is only 7% faster than `pscost` at 500 rows, but 0.66 of its time at 1,000 rows.
 - **The time ratio rises again past 800 rows**, for the reason seen on maximum independent set: the strong branching of `relpscost` spreads over more nodes (97 ms per node at 400 rows, 10 ms at 1,000).
 - **With SCIP's default settings**, the learned rule keeps its lead (0.74 to 0.77 of the time of `relpscost`).
-- **A perfect imitation would explore 0.80 of the nodes of the learned rule**, at a size where most of the time is spent at the root.
+- **A perfect imitation would explore 0.87 of the nodes of the learned rule**, at a size where most of the time is spent at the root.
 
 ## 5. Combinatorial auctions
 
