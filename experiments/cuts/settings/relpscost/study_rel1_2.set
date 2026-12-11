@@ -1,0 +1,5 @@
+# The study settings (mis-benchmark --settings study) with less strong branching: pseudo-costs reliable after 1 to 2 observations.
+# SCIP's defaults: minreliable 1, maxreliable 5, maxlookahead 9, sbiterquot 0.5.
+
+branching/relpscost/minreliable = 1
+branching/relpscost/maxreliable = 2

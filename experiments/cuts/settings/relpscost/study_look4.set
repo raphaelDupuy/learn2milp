@@ -1,0 +1,4 @@
+# The study settings (mis-benchmark --settings study) with strong branching stopped after 4 candidates without a better score.
+# SCIP's defaults: minreliable 1, maxreliable 5, maxlookahead 9, sbiterquot 0.5.
+
+branching/relpscost/maxlookahead = 4

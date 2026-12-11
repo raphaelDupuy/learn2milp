@@ -76,7 +76,8 @@ ER_VALID_MODELS="mlp:$ER_MLP,h0:experiments/er125_p01/models/mlp32_h0.model,h1:e
 BA_VALID_MODELS="mlp:$BA_MLP,er:$ER_MLP,mix1:experiments/ba200_k8/models/mlp32_mix1.model"
 
 # Sets: name, instance directory, models of the learned rule (a path for
-# the perceptron alone, or kind:path pairs separated by commas).
+# the perceptron alone, or kind:path pairs separated by commas), and the
+# problem when it is not maximum independent set.
 ALL_SETS=(
     "er125 data/instances/er125_p01/test $ER_MODELS"
     "ba200 data/instances/ba200_k8/test $BA_MODELS"
@@ -123,6 +124,18 @@ ALL_SETS=(
     # Their own instances, BA(1000, 4) from their generator
     # (experiments/gasse/generate_instances.py), for the bipartite model.
     "gasse_ba1000 data/instances/gasse_lp/ba1000_k4 $BA_MODELS"
+    # The other problems, in the study settings, with the model reported for
+    # each (a fourth field gives the problem, mis-benchmark --problem):
+    # dominating set on G(150, 0.067), set cover 500 x 1,000 and its transfer
+    # to 1,000 rows, combinatorial auctions 200 x 1,000 and 300 x 1,500.
+    "dom_valid data/instances/dom_er150/valid experiments/dom_er150/models/mlp32.model dominating"
+    "dom_test data/instances/dom_er150/test experiments/dom_er150/models/mlp32.model dominating"
+    "sc500_valid data/instances/sc500/valid experiments/sc500/models/mlp32_v5.model setcover"
+    "sc500_test data/instances/sc500/test experiments/sc500/models/mlp32_v5.model setcover"
+    "sc1000 data/instances/sc500/transfer1000 experiments/sc500/models/mlp32_v5.model setcover"
+    "ca200_valid data/instances/ca200/valid experiments/ca200/models/mlp32.model cauctions"
+    "ca200_test data/instances/ca200/test experiments/ca200/models/mlp32.model cauctions"
+    "ca300 data/instances/ca200/transfer300 experiments/ca200/models/mlp32.model cauctions"
     # Real graphs, without retraining (experiments/dimacs/prepare_instances.py):
     # graphs of the DIMACS coloring benchmark and complements of those of the
     # clique benchmark, split by experiments/dimacs/split_instances.py into
@@ -196,6 +209,15 @@ ALL_CONFIGS=(
     "relpscost_look18 default relpscost/look18 relpscost"
     "relpscost_iter025 default relpscost/iter025 relpscost"
     "relpscost_iter1 default relpscost/iter1 relpscost"
+    "relpscost_rel05_1_look4 default relpscost/rel05_1_look4 relpscost"
+    "relpscost_rel05_1_iter025 default relpscost/rel05_1_iter025 relpscost"
+    "pscost_oddcycle_cliquelifting_nogomory default oddcycle_cliquelifting_nogomory pscost"
+    # The same in the study settings, for the other problems.
+    "study_rps_rel05_1 study relpscost/study_rel05_1 relpscost"
+    "study_rps_rel1_2 study relpscost/study_rel1_2 relpscost"
+    "study_rps_rel2_8 study relpscost/study_rel2_8 relpscost"
+    "study_rps_look4 study relpscost/study_look4 relpscost"
+    "study_rps_rel05_1_look4 study relpscost/study_rel05_1_look4 relpscost"
     # The other perceptrons of the model choice (ER_VALID_MODELS, BA_VALID_MODELS).
     "learned_h0_study study - mislearned - - - h0"
     "learned_h1_study study - mislearned - - - h1"
@@ -246,7 +268,7 @@ log() {
 
 # Instances of a set, in a fixed order.
 instances_of() {
-    find "$1" -maxdepth 1 -name '*.mis' | sort |
+    find "$1" -maxdepth 1 \( -name '*.mis' -o -name '*.scp' -o -name '*.cauc' \) | sort |
         awk -v order="${INSTANCE_ORDER:-}" '
             BEGIN { if (order != "") while ((getline name < order) > 0) rank[name] = ++count }
             { name = $0; sub(/.*\//, "", name); print ((name in rank) ? rank[name] : count + NR) "\t" $0 }' |
@@ -262,12 +284,13 @@ base_width=0
 config_width=0
 
 for entry in "${ALL_SETS[@]}"; do
-    read -r name directory models <<< "$entry"
+    read -r name directory models _ <<< "$entry"
     selected "$name" "$SELECTED_SETS" || continue
     name_width=$(( ${#name} > name_width ? ${#name} : name_width ))
 
     for instance in $(instances_of "$directory"); do
-        base="$(basename "$instance" .mis)"
+        base="$(basename "$instance")"
+        base="${base%.*}"
         base_width=$(( ${#base} > base_width ? ${#base} : base_width ))
 
         for config in "${ALL_CONFIGS[@]}"; do
@@ -278,7 +301,7 @@ for entry in "${ALL_SETS[@]}"; do
 
             for seed in ${SEEDS//,/ }; do
                 total=$((total + 1))
-                part="$PARTS/${name}__${config_name}__$(basename "$instance" .mis)__s$seed.csv"
+                part="$PARTS/${name}__${config_name}__${base}__s$seed.csv"
                 [[ -s "$part" ]] && done_runs=$((done_runs + 1))
             done
         done
@@ -291,11 +314,12 @@ made=0
 suspended_runs=0
 
 for entry in "${ALL_SETS[@]}"; do
-    read -r name directory models <<< "$entry"
+    read -r name directory models problem <<< "$entry"
     selected "$name" "$SELECTED_SETS" || continue
 
     for instance in $(instances_of "$directory"); do
-        base="$(basename "$instance" .mis)"
+        base="$(basename "$instance")"
+        base="${base%.*}"
         single="$PARTS/.instance_$base"
         mkdir -p "$single"
         ln -sf "$ROOT/$instance" "$single/"
@@ -315,6 +339,7 @@ for entry in "${ALL_SETS[@]}"; do
                 options=(--instances "$single" --rules "$rule" --settings "$preset"
                          --seeds "$seed" --time-limit "$TIME_LIMIT" --output "$part.tmp")
                 [[ "$parameters" != - ]] && options+=(--parameters "$SETTINGS/$parameters.set")
+                [[ -n "${problem:-}" ]] && options+=(--problem "$problem")
                 [[ "$rule" == mislearned ]] && options+=(--model "$model")
                 [[ "${selector:--}" != - ]] && options+=(--cut-selector "$selector")
                 [[ "${strong:--}" != - ]] && options+=(--strong-branching "$strong")
