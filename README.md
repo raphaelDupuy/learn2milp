@@ -1,43 +1,51 @@
 # Learn2MILP
 
-A branching rule learned from solver data, running inside SCIP 10.1, that solves combinatorial problems exactly in less time than SCIP's default rule. A small perceptron imitates full strong branching. Its features and inference are written in C and called at every node, and the solver still proves optimality.
+How fast a MILP solver proves optimality depends largely on which variable it branches on at each node. The most reliable choice, strong branching, is too expensive to run everywhere. Learn2MILP trains a small neural network to imitate it from solver data and calls it at every node of SCIP 10.1, in C, while the solver still proves optimality. The learned rule solves four combinatorial problems **1.6 to 2.9 times faster** than SCIP's default branching rule, and with three fixed solver settings, maximum independent set solves **3.3 to 7 times faster** than SCIP as shipped. Stack: C and C++17 (SCIP plugins), CMake, Python and PyTorch for training.
 
-The rule was built on maximum independent set, then carried over to the minimum dominating set, set cover and combinatorial auctions. A fifth problem, the job shop, stopped at a pilot.
+A personal research project, built and run alone on one 8-core machine.
 
 ![Learned rule against relpscost on the four problems](docs/figures/overview.png)
 
 *Solving time of the learned rule over that of `relpscost`, SCIP's default branching rule, with the same settings: geometric mean over the test instances, 95% bootstrap intervals. Blue: instances of the training size. Orange: larger instances, without retraining.*
 
+## Terms
+
+- **Strong branching** scores a candidate variable by solving the LPs of the two children it would create. It makes small trees, at the cost of two LP solves per candidate and node.
+- **`pscost`** branches on pseudo-costs: the average bound change each variable gave when it was branched on before. It costs almost nothing, and makes larger trees.
+- **`relpscost`**, SCIP's default, runs strong branching on a variable until its pseudo-costs are reliable, then switches to pseudo-costs.
+- **Cuts** are inequalities added to tighten the LP. **Gomory cuts** are generic; **odd-cycle cuts** come from the odd cycles of a graph, and suit independent sets. **Clique lifting** is a SCIP presolve option, off by default, that merges edge constraints into clique constraints.
+- **Headroom** is what a perfect imitation of the expert could still gain over the learned rule.
+
 ## Results
 
-**Branching can be learned from solver data.**
-- The learned rule is faster than `relpscost` on every test set of every problem, at 0.35 to 0.62 of its time at the training size.
-- The gain is more than the cost of strong branching saved. On maximum independent set, the rule also beats `pscost`, which never runs strong branching: 0.63 and 0.52 of its time.
-- Tuning `relpscost` does not close the gap. Its best parameters, chosen on validation instances for each problem, take 0.68 to 0.99 of the time of its defaults, and the learned rule takes 0.48 to 0.73 of the time of the tuned `relpscost` on the 11 test and larger sets of the four problems.
+### What works
 
-**The cut decisions measured leave little to learn.**
-- On maximum independent set, a lookahead expert closes no more gap at the root than SCIP's own cut selector.
-- Choosing the separators per instance gains only a few percent over the best fixed choice.
-- The gain on the cut side comes from fixed settings: no Gomory cuts, odd-cycle cuts at the nodes, and SCIP's clique lifting. Cut selection at the nodes was not measured.
+**The learned branching rule is faster than SCIP's on every problem it was trained on.**
+- It is 1.6 to 2.9 times faster than `relpscost` on every test set of the four problems: maximum independent set, minimum dominating set, set cover and combinatorial auctions.
+- It does more than skip strong branching. On maximum independent set, it is also 1.6 and 1.9 times faster than `pscost`, which never runs strong branching.
+- Tuning `relpscost` does not close the gap. With its parameters chosen on validation instances for each problem, the learned rule is still 1.4 to 2.1 times faster on 11 test and larger sets.
 
-**Learned branching and these settings add up.**
-- Together, they take 0.14 to 0.30 of the time of SCIP as shipped, on nine test sets of maximum independent set. The settings alone take SCIP to 0.35 to 0.95 of its time.
-- With cuts at the nodes, the learned rule takes 0.26 to 0.67 of the time of `relpscost` with the same settings, and its lead shrinks less with the size.
-
-**The rule holds on larger instances and on real graphs without retraining.**
-- Graphs up to twice the training size, which take minutes to an hour per instance, keep 0.49 to 0.77 of the time of `relpscost`.
-- Set cover with twice the rows keeps 0.58, and auctions with 1.5 times the items keep 0.67.
-- On real graphs (DIMACS), the gain carries over wherever there is a tree to explore: 0.59 of the time of `relpscost` on the 28 graphs that need more than one node and that it solves within a minute, and slower on none. On the 19 hard graphs run, it does no better than `relpscost`: 0.86 of its time on the 10 that both solve, from 0.24 to 1.45, and it fails on 2 that `relpscost` solves.
-- On the job shop there was nothing to learn: given the optimum first, the expert's choices do no better than `relpscost`.
+**Combined with fixed solver settings, it is 3.3 to 7 times faster than SCIP as shipped** on nine test sets of maximum independent set.
+- The settings are no Gomory cuts, odd-cycle cuts at the nodes, and clique lifting. Alone, they make SCIP 1.05 to 2.9 times faster.
+- With these settings, the learned rule is 1.5 to 3.8 times faster than `relpscost`, and its lead shrinks less with the size.
 
 **Inference pays for itself.** Features and inference take 2.7 to 4.9% of the solving time on maximum independent set, and 8 to 13% on auctions.
 
-**Better imitation would not pay.** In the final configuration, a perfect imitation of the expert would remove at most 16% of the nodes. Going further would take a training signal other than the expert's choices.
+### What transfers
+
+- **Larger instances, without retraining.** Graphs up to twice the training size, which take minutes to an hour per instance, solve 1.3 to 2 times faster than with `relpscost`; set cover with twice the rows 1.7 times, auctions with 1.5 times the items 1.5 times.
+- **Real graphs (DIMACS).** On the 28 graphs that need more than one node and that `relpscost` solves within a minute, the learned rule is 1.7 times faster, and slower on none. On the hardest graphs, it does no better than `relpscost`.
+
+### What does not pay
+
+- **Learning cut decisions.** On maximum independent set, a lookahead expert closes no more gap at the root than SCIP's own cut selector, and choosing the separators per instance gains only a few percent over the best fixed choice. The gain on the cut side comes from the fixed settings above. Cut selection at the nodes was not measured.
+- **Better imitation.** In the final configuration, a perfect imitation of the expert would remove at most 16% of the nodes. Going further would take a training signal other than the expert's choices.
+- **The job shop.** Given the optimum first, the expert's choices do no better than `relpscost`: there was nothing to learn in the branching.
 
 ## How it compares
 
 - **Gasse et al. (2019)** trained a bipartite graph network on the same kind of instances. Measured in SCIP 6, their learned rules were slower than `relpscost` beyond the training size: 1.74 times slower at 1,000 vertices.
-  - On their instances, in SCIP 10.1 and one setup, our version of their bipartite model takes 0.70 of the time of `relpscost`, and the perceptron 0.46: the perceptron is 1.5 times faster.
+  - On their instances, in SCIP 10.1 and one setup, our version of their bipartite model is 1.4 times faster than `relpscost`, and the perceptron 2.2 times faster.
   - On our denser graphs, the bipartite model is slower than `relpscost` from 250 vertices on, while the perceptron stays faster.
 - **Gupta et al. (2020)** kept graph networks for the root and a perceptron elsewhere, because of the cost of inference on CPU. Here a perceptron alone, evaluated in C, costs under 5% of the time.
 
@@ -67,6 +75,14 @@ What this project adds to the usual setting:
 5. In SCIP, the `mislearned` rule computes the same features in C and branches on the best-ranked candidate. C and Python agree to 1e-14.
 
 The method is in [Learning a branching rule](docs/method.md).
+
+## Engineering
+
+- **SCIP plugins in C**: the expert and learned branching rules, a lookahead cut selector, a separation gate and a node logger.
+- **One feature code for training and solving.** The features and the model are written in C and linked into both the sample collector and the solver, so the rule sees exactly what it was trained on. C and Python agree to 1e-14.
+- **Command line tools**: generators for each problem, `mis-collector`, `mis-featurizer`, `mis-benchmark`, and an interactive menu (`learn2milp`). Built with CMake.
+- **32 tests** (`ctest`), including checks of SCIP's optimum against enumeration on small instances of every problem.
+- **Reproducible runs**: every instance comes from an explicit seed, every result table is in `experiments/`, and the scripts that produced it are next to it.
 
 ## Quick start
 
@@ -99,7 +115,7 @@ mkdir -p data/quickstart
 | [Data formats](docs/data-format.md) | instances, strong branching samples, training tables, result tables |
 | [Learning a branching rule](docs/method.md) | how SCIP branches, features, training, the `mislearned` rule, on-policy samples |
 | [Maximum independent set](docs/results/mis.md) | the learned rule against SCIP's rules, headroom of imitation, cutting planes, final configuration, larger graphs, setting of Gasse et al. |
-| [Other problems](docs/results/other-problems.md) | choosing a problem, job shop, dominating set, set cover, combinatorial auctions |
+| [Other problems](docs/results/other-problems.md) | choosing a problem, job shop, dominating set, set cover, combinatorial auctions, tuned `relpscost` |
 | [Measurement protocol](docs/results/protocol.md) | runs, means, ratios and intervals, choices made on the test instances, exactness checks |
 
 ## Project structure
@@ -122,3 +138,7 @@ learn2milp/
 ├── scripts/         batch collection and featurization
 └── tests/           unit tests and exactness checks against enumeration
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). SCIP itself is under the Apache 2.0 license.
