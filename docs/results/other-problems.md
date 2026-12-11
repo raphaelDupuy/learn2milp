@@ -4,6 +4,7 @@ The chain built for maximum independent set ([results](mis.md), [method](../meth
 
 - **On every problem where it was trained, the learned rule is faster than `relpscost` on every test instance.** It takes 0.47 to 0.56 of its time at the training size.
 - **The lead shrinks on larger instances without retraining, as on maximum independent set**: 0.58 on set cover with twice the rows, 0.67 on auctions with 1.5 times the items.
+- **Tuning `relpscost` does not close the gap.** Its best parameters, chosen on the validation instances, take 0.79 to 0.99 of its time, and the learned rule takes 0.51 to 0.73 of the time of the tuned `relpscost`.
 - **The features had to follow the constraints.** Features of the graph were enough for the dominating set. Set cover needed features of the covering rows of each column, auctions features of the packing rows of each bid.
 - **A problem is worth the chain only if the expert's choices keep their lead when the optimum is given first.** The job shop failed that test: what its MILP lacks is propagation and a primal heuristic, not branching choices.
 
@@ -111,7 +112,36 @@ Without the covering features, the trees are 1.8 times larger. The estimates of 
 - **The packing features add little** to those of the graph (0.57 against 0.59 of the time of `relpscost` on the validation instances).
 - **On the larger instances**, the lead shrinks to 0.67, and features and inference take 13% of the time instead of 8%.
 
-## 6. What holds on every problem
+## 6. Against a tuned `relpscost`
+
+Five variants of the parameters of `relpscost` were measured on the validation instances, in the study settings, with 3 SCIP seeds, against SCIP's parameters (reliable after 1 to 5 observations, lookahead 9). Time · nodes:
+
+| Variant | Dominating set | Set cover | Auctions |
+|---|---|---|---|
+| reliable after 0.5 to 1 observations | 1.11 · 1.60 | 0.85 · 1.50 | 0.94 · 1.32 |
+| reliable after 1 to 2 observations | 0.98 · 1.22 | 0.95 · 1.17 | 1.02 · 1.06 |
+| reliable after 2 to 8 observations | 0.99 · 0.92 | 1.00 · 0.95 | 0.98 · 0.87 |
+| lookahead 4 | **0.92** · 0.94 | 0.88 · 0.96 | 0.99 · 0.90 |
+| reliable after 0.5 to 1 observations, lookahead 4 | 1.01 · 1.49 | **0.79** · 1.40 | **0.93** · 1.29 |
+
+The variant chosen for each problem was then run on the test and larger instances, interleaved with `relpscost` and the learned rule. Time ratios with 95% intervals:
+
+| Set | tuned `relpscost` / `relpscost` | learned / tuned `relpscost` | nodes, learned / tuned |
+|---|---|---|---|
+| Dominating set, test | 0.95 [0.90, 1.00] | 0.51 [0.44, 0.59] | 0.69 |
+| Set cover, test | 0.79 [0.76, 0.82] | 0.73 [0.71, 0.75] | 0.96 |
+| Set cover, 1,000 rows | 0.84 [0.80, 0.89] | 0.69 [0.65, 0.73] | 0.80 |
+| Auctions, test | 0.96 [0.93, 1.00] | 0.57 [0.54, 0.60] | 0.71 |
+| Auctions, 300 × 1,500 | 0.99 [0.93, 1.06] | 0.68 [0.61, 0.76] | 0.75 |
+
+- **Tuning gains less than on maximum independent set**: 0.79 to 0.99 of the time of SCIP's parameters, against 0.68 to 0.97 there.
+- **It gains most on set cover**, where strong branching costs `relpscost` the most (`pscost` alone takes 0.59 of its time). There the tuned `relpscost` makes trees about the size of those of the learned rule, and the lead of the learned rule narrows to 0.73.
+- **The best parameters depend on the problem.** On the dominating set, strong branching only on candidates never branched on makes trees 1.6 times larger and the solve slower (1.11); only a shorter lookahead pays.
+- In the same session, the learned rule takes 0.49 to 0.68 of the time of `relpscost` with SCIP's parameters, within 0.01 of the figures of the sections above.
+
+Measured with `EXPERIMENT=relpscost_tuning` of `experiments/cuts/run_ablation.sh` (settings `study_rps_*` in `experiments/cuts/settings/relpscost/`, choice by `experiments/cuts/choose_relpscost.py --reference study --prefix study_rps_`). Test: 3 SCIP seeds; larger instances: seed 0.
+
+## 7. What holds on every problem
 
 - **The learned rule chooses about as well as `relpscost`, without paying for its strong branching.** Its trees range from smaller (dominating set) to as large (auctions, set cover at 1,000 rows), and it is faster everywhere.
 - **The lead shrinks as instances grow**, when `relpscost` spreads its strong branching over more nodes.

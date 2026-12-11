@@ -4,8 +4,12 @@ clq_C500-9.mis,500,12418,default+oddcycle_cliquelifting_nogomory,relpscost,0,TIM
 clq_brock200-1.mis,200,5066,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,100611,5073398,291.784,21,21,39.7863,37.6971,18247,0,0,0,0,0,0,mis
 clq_brock200-4.mis,200,6811,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,22840,1293051,97.7464,17,17,32.9732,30.4542,3627,0,0,0,0,0,0,mis
 clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,450572,44838110,2858.44,55,55,55,55,92478,0,0,0,0,0,0,mis
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,relpscost,1,OPTIMAL,1,16268,1943845,165.493,55,55,55,55,7583,0,0,0,0,0,0,mis
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,relpscost,2,TIMELIMIT,0,663013,57933922,3600,51,55,55,55,277000,0,0,0,0,0,0,mis
 clq_gen400-p0-9-65.mis,400,7980,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,11612,4997480,456.996,65,65,74.8588,65,15122,0,0,0,0,0,0,mis
 clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,122705,11758387,1171.79,36,36,58.7126,53.922,38838,0,0,0,0,0,0,mis
+clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,relpscost,1,OPTIMAL,1,101956,9599214,891.112,36,36,58.7126,53.922,30022,0,0,0,0,0,0,mis
+clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,relpscost,2,OPTIMAL,1,71983,7547748,759.679,36,36,58.7126,53.922,21207,0,0,0,0,0,0,mis
 clq_san400-0-7-2.mis,400,23940,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,202,288977,72.5213,30,30,36.9363,30,889,0,0,0,0,0,0,mis
 clq_san400-0-7-3.mis,400,23940,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,32901,3556805,422.64,22,22,30.7659,22,3088,0,0,0,0,0,0,mis
 clq_sanr200-0-7.mis,200,6032,default+oddcycle_cliquelifting_nogomory,relpscost,0,OPTIMAL,1,52435,2826263,182.212,18,18,35.6672,33.1391,7574,0,0,0,0,0,0,mis

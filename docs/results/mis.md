@@ -3,7 +3,7 @@
 Learned branching inside SCIP 10.1, on maximum independent set over two families of random graphs. The learned rule is a small perceptron that imitates full strong branching ([method](../method.md)). The reference is `relpscost`, SCIP's default branching rule.
 
 - **The learned rule is faster than `relpscost` on every test set, and not only because it skips strong branching.** With cuts at the root only, it takes 0.62 of the time of `relpscost` on Erdős–Rényi graphs and 0.44 on Barabási–Albert graphs, and 0.63 and 0.52 of the time of `pscost`, which never runs strong branching.
-- **It keeps its lead in a tuned configuration with cuts at the nodes**: 0.26 to 0.67 of the time of `relpscost` with the same settings, and 0.45 to 0.72 of that of `relpscost` with its reliability parameters tuned. Together with these settings, it takes 0.14 to 0.30 of the time of SCIP as shipped; the settings alone take SCIP to 0.35 to 0.95 of its time.
+- **It keeps its lead in a tuned configuration with cuts at the nodes**: 0.26 to 0.67 of the time of `relpscost` with the same settings, and 0.48 to 0.72 of that of `relpscost` with its parameters tuned. Together with these settings, it takes 0.14 to 0.30 of the time of SCIP as shipped; the settings alone take SCIP to 0.35 to 0.95 of its time.
 - **The lead holds on larger graphs without retraining**, more so with cuts at the nodes. Graphs up to twice the training size, which take minutes to an hour per instance, keep 0.49 to 0.77 of the time of `relpscost`.
 - **The two cut decisions measured leave little to learn.** Cut selection at the root and the choice of separators per instance gain at most a few percent. Every gain on the cut side came from fixed settings.
 - **Imitating strong branching better would not pay in the final configuration.** A perfect imitation of the expert would remove at most 16% of the nodes. Doing better would take another training signal than the expert's choices.
@@ -159,11 +159,13 @@ Measured with `EXPERIMENT=final` of `run_ablation.sh`: ten configurations interl
 
 ### Against a tuned `relpscost`
 
-`relpscost` runs strong branching on a candidate until its pseudo-costs are reliable. Eight variants of its parameters were measured in the final configuration, on the validation instances, with 3 SCIP seeds. Time over that of SCIP's parameters (reliable after 1 to 5 observations, lookahead 9, strong branching iterations 0.5 of the node LP iterations):
+`relpscost` runs strong branching on a candidate until its pseudo-costs are reliable. Ten variants of its parameters, and `pscost`, were measured in the final configuration, on the validation instances, with 3 SCIP seeds. Time over that of SCIP's parameters (reliable after 1 to 5 observations, lookahead 9, strong branching iterations 0.5 of the node LP iterations):
 
 | Variant | G(125, 0.1) | G(150, 0.083) | BA(200, 8) | BA(250, 8) |
 |---|---|---|---|---|
-| reliable after 0.5 to 1 observations | **0.76** | **0.85** | **0.72** | **0.77** |
+| reliable after 0.5 to 1 observations | 0.76 | 0.85 | 0.72 | 0.77 |
+| reliable after 0.5 to 1 observations, lookahead 4 | **0.70** | **0.84** | **0.66** | **0.77** |
+| reliable after 0.5 to 1 observations, strong branching iterations 0.25 | 0.73 | 0.81 | 0.71 | 0.75 |
 | reliable after 1 to 2 observations | 0.85 | 0.92 | 0.88 | 0.97 |
 | reliable after 2 to 8 observations | 1.05 | 1.07 | 1.05 | 1.04 |
 | reliable after 4 to 16 observations | 1.16 | 1.11 | 1.07 | 1.06 |
@@ -171,20 +173,25 @@ Measured with `EXPERIMENT=final` of `run_ablation.sh`: ten configurations interl
 | lookahead 18 | 1.06 | 1.02 | 1.08 | 1.12 |
 | strong branching iterations 0.25 | 0.99 | 0.97 | 1.00 | 0.99 |
 | strong branching iterations 1 | 0.98 | 1.02 | 1.00 | 1.05 |
+| `pscost` (no strong branching) | 0.93 | 1.25 | 0.69 | 1.01 |
 
-**The best variant runs less strong branching, on both families.** Its trees are 5 to 36% larger, and its nodes cheaper. It was then measured once on the test instances, interleaved with SCIP's parameters and the learned rule. Time ratios with 95% intervals:
+**The best variant runs less strong branching, on both families**: reliable after 0.5 to 1 observations, with a lookahead of 4. Its trees are 15 to 33% larger, and its nodes cheaper. Since pseudo-cost counts are integers, it runs strong branching only on candidates never branched on; reliable after 0.25 to 0.5 observations gives the same trees. Dropping strong branching altogether goes too far: `pscost` makes trees 1.9 to 2.7 times larger, and is slower than the chosen variant on all four sets.
+
+The chosen variant was measured once on the test instances. Time ratios with 95% intervals:
 
 | Set | tuned `relpscost` / `relpscost` | learned / tuned `relpscost` | nodes, learned / tuned |
 |---|---|---|---|
-| G(125, 0.1) | 0.79 [0.74, 0.85] | 0.63 [0.60, 0.66] | 0.71 |
-| G(150, 0.083) | 0.87 [0.79, 0.95] | 0.72 [0.67, 0.78] | 0.78 |
-| G(200, 0.0625) | 1.04 [0.96, 1.12] | 0.65 [0.60, 0.69] | 0.66 |
-| BA(200, 8) | 0.73 [0.69, 0.77] | 0.45 [0.41, 0.48] | 0.82 |
-| BA(250, 8) | 0.85 [0.79, 0.93] | 0.49 [0.44, 0.55] | 0.74 |
-| BA(300, 8) | 0.88 [0.81, 0.96] | 0.48 [0.43, 0.54] | 0.64 |
+| G(125, 0.1) | 0.76 [0.71, 0.82] | 0.65 [0.62, 0.69] | 0.69 |
+| G(150, 0.083) | 0.87 [0.79, 0.95] | 0.72 [0.66, 0.78] | 0.76 |
+| G(200, 0.0625) | 0.97 [0.87, 1.06] | 0.70 [0.63, 0.77] | 0.69 |
+| BA(200, 8) | 0.68 [0.63, 0.73] | 0.48 [0.45, 0.50] | 0.86 |
+| BA(250, 8) | 0.83 [0.78, 0.89] | 0.50 [0.46, 0.56] | 0.69 |
+| BA(300, 8) | 0.83 [0.72, 0.97] | 0.51 [0.43, 0.62] | 0.66 |
 
-- **Tuning takes back part of the cost of strong branching, not the lead of the learned rule.** The learned rule takes 0.45 to 0.72 of the time of the tuned `relpscost`, against 0.32 to 0.67 of that of `relpscost` with SCIP's parameters in the same session.
-- **The gain of the tuning shrinks with the size.** On G(200, 0.0625), the tuned variant is no faster than SCIP's parameters: a large tree amortizes strong branching.
+`relpscost` with SCIP's parameters and the learned rule were run in one session, the tuned variant the next night. A first choice, reliable after 0.5 to 1 observations without the lookahead of 4, was run interleaved with the other two in the first session: tuned over SCIP's parameters 0.73 to 1.04, learned over tuned 0.45 to 0.72, the same picture.
+
+- **Tuning takes back part of the cost of strong branching, not the lead of the learned rule.** The learned rule takes 0.48 to 0.72 of the time of the tuned `relpscost`, against 0.32 to 0.67 of that of `relpscost` with SCIP's parameters in the same session.
+- **The gain of the tuning shrinks with the size.** On G(200, 0.0625), the tuned variant is barely faster than SCIP's parameters (0.97 [0.87, 1.06]): a large tree amortizes strong branching.
 
 Measured with `EXPERIMENT=relpscost_tuning` of `run_ablation.sh` (settings in `experiments/cuts/settings/relpscost/`, choice by `experiments/cuts/choose_relpscost.py`). Test: 3 SCIP seeds, except G(200, 0.0625) and BA(300, 8), seed 0.
 
@@ -293,7 +300,7 @@ Measured with `experiments/gasse/run_formulations.sh` and `EXPERIMENT=gasse`, `g
 - **The two failures are of different kinds.**
   - On gen400_p0.9_55, the primal side fails. The learned rule proves the bound of 55 but never finds the hidden clique of 55 vertices, which `relpscost` finds.
   - On p_hat300-3, the proof fails. The learned rule finds the optimum, 36, but its tree is still open after an hour (290,196 nodes, bound 42.7). `relpscost` closes its tree in 122,705 nodes.
-  - Each failure is one instance and one SCIP seed.
+  - Both failures repeat with SCIP seeds 1 and 2. On p_hat300-3, the learned rule stops at a bound of 42.1 and 42.3, and `relpscost` closes its tree on all three seeds, in 760 to 1,172 s. On gen400_p0.9_55, the learned rule ends at 50 or 51 on every seed. `relpscost` varies widely there: 2,858 s with seed 0, 165 s with seed 1, and not solved with seed 2 (best solution 51).
 - **On the 7 graphs that neither rule solves, the two rules end close.**
   - These graphs are C250.9, C500.9, DSJC250.1, DSJC500.1, le450_5a, le450_5b and le450_15d.
   - The dual bounds at 3,600 s differ by at most 1.1.

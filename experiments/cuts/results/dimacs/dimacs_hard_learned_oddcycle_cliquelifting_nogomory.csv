@@ -4,8 +4,12 @@ clq_C500-9.mis,500,12418,default+oddcycle_cliquelifting_nogomory,mislearned,0,TI
 clq_brock200-1.mis,200,5066,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,120769,6827772,368.664,21,21,39.7863,38.016,11487,0,0,0,0,25.7723,3.11076,mis
 clq_brock200-4.mis,200,6811,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,28448,1770471,112.206,17,17,32.9732,30.6284,3959,0,0,0,0,9.58907,0.700281,mis
 clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,581553,57664016,3600,50,55,55,55,568214,0,0,0,0,131.743,31.9128,mis
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,mislearned,1,TIMELIMIT,0,677342,58097177,3600,51,55,55,55,566948,0,0,0,0,139.488,33.5364,mis
+clq_gen400-p0-9-55.mis,400,7980,default+oddcycle_cliquelifting_nogomory,mislearned,2,TIMELIMIT,0,669738,58753487,3600,50,55,55,55,574735,0,0,0,0,137.063,33.2313,mis
 clq_gen400-p0-9-65.mis,400,7980,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,34316,9766947,662.946,65,65,74.8588,65,38647,0,0,0,0,17.6948,2.95187,mis
 clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,mislearned,0,TIMELIMIT,0,290196,38087002,3600,36,42.7216,58.7126,54.3121,63178,0,0,0,0,246.298,14.2694,mis
+clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,mislearned,1,TIMELIMIT,0,323844,40025052,3600,36,42.0854,58.7126,54.3121,71048,0,0,0,0,249.541,14.9438,mis
+clq_p-hat300-3.mis,300,11460,default+oddcycle_cliquelifting_nogomory,mislearned,2,TIMELIMIT,0,340982,40250777,3600,36,42.2916,58.7126,54.3121,78508,0,0,0,0,252.144,15.248,mis
 clq_san400-0-7-2.mis,400,23940,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,172,306512,46.3793,30,30,36.9363,30,794,0,0,0,0,0.886701,0.020143,mis
 clq_san400-0-7-3.mis,400,23940,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,3441,892006,103.214,22,22,30.7659,22,832,0,0,0,0,3.43607,0.160124,mis
 clq_sanr200-0-7.mis,200,6032,default+oddcycle_cliquelifting_nogomory,mislearned,0,OPTIMAL,1,53086,3267550,190.951,18,18,35.6672,33.3332,5959,0,0,0,0,15.2523,1.32644,mis

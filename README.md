@@ -13,7 +13,7 @@ The rule was built on maximum independent set, then carried over to the minimum 
 **Branching can be learned from solver data.**
 - The learned rule is faster than `relpscost` on every test set of every problem, at 0.35 to 0.62 of its time at the training size.
 - The gain is more than the cost of strong branching saved. On maximum independent set, the rule also beats `pscost`, which never runs strong branching: 0.63 and 0.52 of its time.
-- Tuning `relpscost` does not close the gap. On maximum independent set, its best reliability parameters, chosen on validation instances, take 0.73 to 1.04 of the time of its defaults, and the learned rule takes 0.45 to 0.72 of the time of the tuned `relpscost` on six test sets.
+- Tuning `relpscost` does not close the gap. Its best parameters, chosen on validation instances for each problem, take 0.68 to 0.99 of the time of its defaults, and the learned rule takes 0.48 to 0.73 of the time of the tuned `relpscost` on the 11 test and larger sets of the four problems.
 
 **The cut decisions measured leave little to learn.**
 - On maximum independent set, a lookahead expert closes no more gap at the root than SCIP's own cut selector.
@@ -43,7 +43,7 @@ The rule was built on maximum independent set, then carried over to the minimum 
 
 What this project adds to the usual setting:
 - The learned rule is measured against a tuned configuration with cuts at the nodes, not only in the setting of the training samples.
-- The baseline is tuned too: the reliability parameters of `relpscost` are chosen on validation instances.
+- The baseline is tuned too: the parameters of `relpscost` are chosen on validation instances, for each problem.
 - The gain is split into strong branching saved and better choices, by a comparison with `pscost`.
 - The headroom of imitation is measured.
 - The rule is carried over to four problems with the same chain.
@@ -51,8 +51,7 @@ What this project adds to the usual setting:
 
 ## Limits and next steps
 
-- **The lead does not reach the hardest real graphs.** On the DIMACS graphs that `relpscost` does not solve within a minute, the learned rule takes 0.86 of the time of `relpscost` on the 10 that both solve, from 0.24 to 1.45. It fails on 2 graphs that `relpscost` solves within the hour, one on the primal side and one in the proof. These runs use one SCIP seed.
-- **`relpscost` was tuned on maximum independent set only.** On the other problems, it runs with SCIP's default reliability parameters.
+- **The lead does not reach the hardest real graphs.** On the DIMACS graphs that `relpscost` does not solve within a minute, the learned rule takes 0.86 of the time of `relpscost` on the 10 that both solve, from 0.24 to 1.45. It fails on 2 graphs that `relpscost` solves within the hour, one on the primal side and one in the proof, and fails again on both with two more SCIP seeds. The other hard graphs were run with one seed.
 - **Training instances are small.** They solve in seconds; the larger sets test the transfer.
 - **Imitation has reached its limit here.** What remains to try are training signals tied to the whole search.
 
